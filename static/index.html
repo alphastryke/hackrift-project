@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scam Shield</title>
+<style>
+  :root { --bg:#0f172a; --card:#1e293b; --text:#e2e8f0; --muted:#94a3b8; --green:#22c55e; --amber:#f59e0b; --red:#ef4444; --accent:#38bdf8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width:1000px; margin:0 auto; padding:24px; }
+  h1 { margin:0 0 4px; } .sub { color:var(--muted); margin-bottom:20px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  @media (max-width:800px){ .grid{grid-template-columns:1fr;} }
+  .card { background:var(--card); border-radius:12px; padding:18px; }
+  label { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
+  input, select, textarea { width:100%; padding:10px; border-radius:8px; border:1px solid #334155; background:#0f172a; color:var(--text); font:inherit; }
+  textarea { min-height:170px; resize:vertical; }
+  button { cursor:pointer; border:0; border-radius:8px; padding:10px 16px; font:inherit; font-weight:600; }
+  .primary { background:var(--accent); color:#04263a; margin-top:14px; width:100%; }
+  .samples button { background:#334155; color:var(--text); margin:4px 6px 0 0; font-weight:400; font-size:13px; padding:6px 10px; }
+  .gauge { text-align:center; padding:10px 0; }
+  .score { font-size:56px; font-weight:800; line-height:1; }
+  .badge { display:inline-block; padding:4px 12px; border-radius:99px; font-weight:700; font-size:13px; margin-top:8px; }
+  .bar { height:10px; background:#0f172a; border-radius:99px; overflow:hidden; margin-top:12px; }
+  .bar > div { height:100%; width:0; transition:width .5s, background .5s; }
+  .flag { border-left:4px solid; padding:8px 10px; margin:8px 0; background:#0f172a; border-radius:6px; }
+  .flag small { color:var(--muted); display:block; word-break:break-all; }
+  .cat { font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
+  ul { padding-left:20px; } .empty { color:var(--muted); }
+  mark { background:#7f1d1d; color:#fff; border-radius:3px; padding:0 2px; }
+  #highlight { white-space:pre-wrap; background:#0f172a; padding:10px; border-radius:8px; margin-top:10px; font-size:14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🛡️ Scam Shield</h1>
+  <div class="sub">Paste a message, email or caller ID and see what looks suspicious. Prototype: rule-based, runs locally, nothing is stored.</div>
+  <div class="grid">
+    <section class="card">
+      <div class="samples">
+        Try a sample:
+        <button data-s="0">Bank SMS</button>
+        <button data-s="1">Phishing email</button>
+        <button data-s="2">Delivery fee</button>
+        <button data-s="3">Prize call</button>
+        <button data-s="4">Legit message</button>
+      </div>
+      <label>Channel</label>
+      <select id="channel"><option value="sms">SMS / chat</option><option value="email">Email</option><option value="call">Phone call</option><option value="message">Other</option></select>
+      <label>Sender (phone number, caller ID or email address)</label>
+      <input id="sender" placeholder="+1 809 555 0199, unknown, or security@paypa1-alerts.com">
+      <label>Subject (emails)</label>
+      <input id="subject">
+      <label>Message / transcript</label>
+      <textarea id="text" placeholder="Paste the message here..."></textarea>
+      <button class="primary" id="go">Analyze</button>
+    </section>
+    <section class="card" id="result">
+      <div class="empty">Results will appear here.</div>
+    </section>
+  </div>
+</main>
+<script>
+const SAMPLES = [
+ {channel:"sms", sender:"+1 876 555 0142", subject:"", text:"URGENT: Your Chase account has been suspended due to unauthorized access. Verify your identity immediately at http://chase-secure-login.xyz/verify or your account will be closed within 24 hours."},
+ {channel:"email", sender:"PayPal Support <service@gmail.com>", subject:"Final notice: confirm your payment", text:"Dear customer,\n\nWe noticed unusual activity. Click here to confirm your account: http://paypa1.com.account-verify.top/login\nProvide your password and card number to avoid legal action.\n\nPayPal Security Team"},
+ {channel:"sms", sender:"unknown", subject:"", text:"Your package is on hold. Pay the customs fee of $2.99 here: bit.ly/3xYzAbC"},
+ {channel:"call", sender:"Private", subject:"", text:"Congratulations, you have won a cash prize! To claim your reward, buy gift cards and read us the codes. Do not tell anyone. Call 555-0101-8899 right away."},
+ {channel:"sms", sender:"+1 415 555 0123", subject:"", text:"Hey, running 10 mins late for lunch. Table is under Sam. See you at https://www.google.com/maps"}
+];
+const $ = id => document.getElementById(id);
+document.querySelectorAll('.samples button').forEach(b => b.onclick = () => {
+  const s = SAMPLES[b.dataset.s];
+  $('channel').value = s.channel; $('sender').value = s.sender; $('subject').value = s.subject; $('text').value = s.text;
+  analyze();
+});
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function colorFor(label){ return label==='likely_scam' ? 'var(--red)' : label==='suspicious' ? 'var(--amber)' : 'var(--green)'; }
+const NAMES = {likely_scam:'LIKELY SCAM', suspicious:'SUSPICIOUS', low_risk:'LOW RISK'};
+function highlight(text, flags){
+  let out = esc(text);
+  [...new Set(flags.map(f=>f.evidence).filter(e=>e && e.length>2 && text.includes(e)))]
+    .sort((a,b)=>b.length-a.length)
+    .forEach(e => { out = out.split(esc(e)).join('<mark>'+esc(e)+'</mark>'); });
+  return out;
+}
+async function analyze(){
+  $('go').disabled = true;
+  try {
+    const body = {channel:$('channel').value, sender:$('sender').value, subject:$('subject').value, text:$('text').value};
+    const r = await fetch('/api/analyze', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+    if(!r.ok) throw new Error('Server error '+r.status);
+    const d = await r.json(); const c = colorFor(d.label);
+    $('result').innerHTML = `
+      <div class="gauge"><div class="score" style="color:${c}">${d.score}<span style="font-size:20px">/100</span></div>
+      <span class="badge" style="background:${c};color:#0f172a">${NAMES[d.label]}</span>
+      <div class="bar"><div style="width:${d.score}%;background:${c}"></div></div></div>
+      <h3>Red flags (${d.flags.length})</h3>
+      ${d.flags.length ? d.flags.map(f=>`<div class="flag" style="border-color:${f.weight>=.4?'var(--red)':f.weight>=.25?'var(--amber)':'var(--accent)'}">
+        <span class="cat">${esc(f.category.replace('_',' '))}</span><div>${esc(f.reason)}</div><small>${esc(f.evidence)}</small></div>`).join('') : '<div class="empty">None found.</div>'}
+      ${d.urls.length ? `<h3>Links found</h3><ul>${d.urls.map(u=>`<li>${esc(u)}</li>`).join('')}</ul>`:''}
+      <h3>What to do</h3><ul>${d.advice.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>
+      <h3>Highlighted message</h3><div id="highlight">${highlight(body.subject+(body.subject?'\n':'')+body.text, d.flags)}</div>`;
+  } catch(e){ $('result').innerHTML = `<div class="empty">Error: ${esc(e.message)}</div>`; }
+  $('go').disabled = false;
+}
+$('go').onclick = analyze;
+</script>
+</body>
+</html>
