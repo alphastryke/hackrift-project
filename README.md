@@ -49,7 +49,11 @@ Detection mistakes we know about are kept as tests marked `xfail` in `tests/test
 {"text": "...", "sender": "+1 876 555 0142", "subject": "", "channel": "sms"}
 ```
 
-`channel` is one of `message`, `sms`, `email`, `call`. Response: `score`, `label`, `flags[]` (`category`, `weight`, `reason`, `evidence`), `urls`, `phones`, `advice`.
+`channel` is one of `message`, `sms`, `email`, `call`. Response: `score`, `label`, `flags[]` (`category`, `weight`, `reason`, `evidence`), `urls`, `phones`, `advice`, `engine`.
+
+### Engines
+
+`engine` says which scorer produced the result. `SCAM_ENGINE=rules` (default) uses the static rules. `SCAM_ENGINE=ai` asks an AI backend for the score and keeps the rules' flags as evidence; the response then also has `rules_score` and, when the backend supplies one, `summary`. If the AI is not configured, times out, errors or returns an invalid score, the rules answer and the response has `engine: "rules"` plus `fallback_reason` (`ai_not_configured`, `ai_error`, `ai_invalid_response` or `unknown_engine_setting`). No real AI backend exists yet; see `app/engine.py`.
 
 ## Voice features
 
