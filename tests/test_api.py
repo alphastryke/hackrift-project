@@ -64,7 +64,7 @@ def test_analyze_scam(client):
     assert r.status_code == 200
     body = r.json()
     assert body["label"] == "likely_scam"
-    assert set(body) == {"score", "label", "flags", "urls", "phones", "advice"}
+    assert set(body) == {"score", "label", "flags", "urls", "phones", "advice", "engine"}
 
 
 @pytest.mark.parametrize("payload", [
@@ -75,7 +75,7 @@ def test_analyze_scam(client):
 def test_analyze_returns_detector_output(client, payload):
     expected = analyze(payload.get("text", ""), payload.get("sender", ""),
                        payload.get("subject", ""), payload.get("channel", "message"))
-    assert client.post("/api/analyze", json=payload).json() == expected
+    assert client.post("/api/analyze", json=payload).json() == {**expected, "engine": "rules"}
 
 
 def test_analyze_defaults(client):
@@ -133,7 +133,7 @@ def test_audio_result_matches_detector(client, fake_transcript):
     fake_transcript(text)
     body = upload(client, sender="+1 809 555 0101").json()
     assert body.pop("transcript") == text
-    assert body == analyze(text, "+1 809 555 0101", "", "call")
+    assert body == {**analyze(text, "+1 809 555 0101", "", "call"), "engine": "rules"}
 
 
 @pytest.mark.parametrize("suffix", sorted(main.AUDIO_SUFFIXES))
@@ -212,3 +212,27 @@ def test_audio_email_channel_has_no_caller_id_flag(client, fake_transcript):
     fake_transcript("hello")
     flags = upload(client, channel="email").json()["flags"]
     assert not any(f["category"] == "caller_id" for f in flags)
+
+
+# ---------------------------------------------------------------------------
+# Engine selection through the API
+# ---------------------------------------------------------------------------
+
+def test_analyze_uses_ai_engine_when_selected(client, fake_ai):
+    fake_ai({"score": 88, "summary": "Phishing."})
+    body = client.post("/api/analyze", json={"text": "hi"}).json()
+    assert (body["engine"], body["score"], body["summary"]) == ("ai", 88, "Phishing.")
+
+
+def test_analyze_falls_back_when_ai_fails(client, fake_ai):
+    fake_ai(TimeoutError())
+    r = client.post("/api/analyze", json={"text": "Pay with gift cards, urgent"})
+    assert r.status_code == 200
+    assert (r.json()["engine"], r.json()["fallback_reason"]) == ("rules", "ai_error")
+
+
+def test_audio_uses_ai_engine_when_selected(client, fake_transcript, fake_ai):
+    fake_transcript("hello there")
+    fake_ai({"score": 70})
+    body = upload(client).json()
+    assert (body["engine"], body["score"], body["transcript"]) == ("ai", 70, "hello there")

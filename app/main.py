@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from .detector import analyze
+from .engine import analyze_message
 from . import transcribe
 
 MAX_AUDIO_BYTES = 25 * 1024 * 1024
@@ -26,7 +26,7 @@ class AnalyzeRequest(BaseModel):
 
 @app.post("/api/analyze")
 def analyze_endpoint(req: AnalyzeRequest):
-    return analyze(req.text, req.sender, req.subject, req.channel)
+    return analyze_message(req.text, req.sender, req.subject, req.channel)
 
 
 @app.post("/api/analyze-audio")
@@ -54,7 +54,7 @@ async def analyze_audio(
         raise HTTPException(422, "No speech detected in the recording.")
     if channel not in {"message", "sms", "email", "call"}:
         channel = "call"
-    result = analyze(text, sender, "", channel)
+    result = analyze_message(text, sender, "", channel)
     result["transcript"] = text
     return result
 
