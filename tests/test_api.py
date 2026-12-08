@@ -1,0 +1,214 @@
+"""HTTP tests for app/main.py using FastAPI's TestClient.
+
+Transcription is replaced with a fake (see conftest.py), so these tests don't
+need faster-whisper.
+"""
+import pytest
+
+from app import main
+from app.detector import analyze
+
+
+def upload(client, name="call.wav", data=b"RIFFfake", **form):
+    return client.post("/api/analyze-audio", files={"file": (name, data, "audio/wav")}, data=form)
+
+
+# ---------------------------------------------------------------------------
+# Basic routes
+# ---------------------------------------------------------------------------
+
+def test_health(client):
+    r = client.get("/api/health")
+    assert r.status_code == 200
+    assert r.json() == {"status": "ok"}
+
+
+def test_index_serves_ui(client):
+    r = client.get("/")
+    assert r.status_code == 200
+    assert "text/html" in r.headers["content-type"]
+    assert "Scam Shield" in r.text
+
+
+def test_static_mount(client):
+    assert client.get("/static/index.html").status_code == 200
+
+
+def test_unknown_static_file_is_404(client):
+    assert client.get("/static/missing.js").status_code == 404
+
+
+def test_openapi_lists_endpoints(client):
+    paths = client.get("/openapi.json").json()["paths"]
+    assert {"/api/analyze", "/api/analyze-audio", "/api/health"} <= set(paths)
+
+
+@pytest.mark.parametrize("method, path", [
+    ("get", "/api/analyze"),
+    ("get", "/api/analyze-audio"),
+    ("post", "/api/health"),
+])
+def test_wrong_method(client, method, path):
+    assert getattr(client, method)(path).status_code == 405
+
+
+# ---------------------------------------------------------------------------
+# POST /api/analyze
+# ---------------------------------------------------------------------------
+
+def test_analyze_scam(client):
+    r = client.post("/api/analyze", json={
+        "text": "This is the IRS. Pay with gift cards or a warrant will be issued.",
+        "channel": "call",
+    })
+    assert r.status_code == 200
+    body = r.json()
+    assert body["label"] == "likely_scam"
+    assert set(body) == {"score", "label", "flags", "urls", "phones", "advice"}
+
+
+@pytest.mark.parametrize("payload", [
+    {"text": "Verify your account at paypa1.com", "sender": "+1 809 555 0101", "channel": "sms"},
+    {"text": "Dear customer, see attached", "sender": "PayPal <x@gmail.com>", "subject": "Final notice", "channel": "email"},
+    {"text": "Hi, lunch tomorrow?"},
+])
+def test_analyze_returns_detector_output(client, payload):
+    expected = analyze(payload.get("text", ""), payload.get("sender", ""),
+                       payload.get("subject", ""), payload.get("channel", "message"))
+    assert client.post("/api/analyze", json=payload).json() == expected
+
+
+def test_analyze_defaults(client):
+    r = client.post("/api/analyze", json={})
+    assert r.status_code == 200
+    assert r.json()["score"] == 0
+
+
+@pytest.mark.parametrize("channel", ["message", "sms", "email", "call"])
+def test_analyze_accepts_each_channel(client, channel):
+    assert client.post("/api/analyze", json={"text": "hi", "channel": channel}).status_code == 200
+
+
+def test_analyze_accepts_max_lengths(client):
+    # Spaces keep this fast; see test_performance.py for slow inputs.
+    r = client.post("/api/analyze", json={"text": ("hi " * 6667)[:20000], "sender": "x" * 320, "subject": "x" * 500})
+    assert r.status_code == 200
+
+
+@pytest.mark.parametrize("payload", [
+    {"text": "hi", "channel": "fax"},
+    {"text": "hi", "channel": "SMS"},
+    {"text": "x" * 20001},
+    {"text": "hi", "sender": "x" * 321},
+    {"text": "hi", "subject": "x" * 501},
+    {"text": 123},
+    {"text": ["a", "b"]},
+    {"text": None},
+])
+def test_analyze_validation(client, payload):
+    assert client.post("/api/analyze", json=payload).status_code == 422
+
+
+def test_analyze_rejects_non_json(client):
+    r = client.post("/api/analyze", content=b"not json", headers={"Content-Type": "application/json"})
+    assert r.status_code == 422
+
+
+# ---------------------------------------------------------------------------
+# POST /api/analyze-audio
+# ---------------------------------------------------------------------------
+
+def test_audio_success(client, fake_transcript):
+    calls = fake_transcript("This is the IRS. Pay with gift cards. Do not hang up.")
+    r = upload(client, data=b"RIFF1234", sender="Unknown")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["transcript"] == "This is the IRS. Pay with gift cards. Do not hang up."
+    assert body["label"] == "likely_scam"
+    assert calls == [(b"RIFF1234", ".wav")]
+
+
+def test_audio_result_matches_detector(client, fake_transcript):
+    text = "Your account will be suspended. Call 1-800-555-0199 now."
+    fake_transcript(text)
+    body = upload(client, sender="+1 809 555 0101").json()
+    assert body.pop("transcript") == text
+    assert body == analyze(text, "+1 809 555 0101", "", "call")
+
+
+@pytest.mark.parametrize("suffix", sorted(main.AUDIO_SUFFIXES))
+def test_audio_accepts_each_supported_suffix(client, fake_transcript, suffix):
+    calls = fake_transcript("hello")
+    assert upload(client, name=f"call{suffix}").status_code == 200
+    assert calls[0][1] == suffix
+
+
+def test_audio_suffix_is_case_insensitive(client, fake_transcript):
+    calls = fake_transcript("hello")
+    assert upload(client, name="CALL.WAV").status_code == 200
+    assert calls[0][1] == ".wav"
+
+
+@pytest.mark.parametrize("name", ["notes.txt", "call", "call.wav.exe", ".wav"])
+def test_audio_unsupported_type(client, fake_transcript, name):
+    calls = fake_transcript("hello")
+    r = upload(client, name=name)
+    assert r.status_code == 415
+    assert ".wav" in r.json()["detail"]
+    assert calls == []  # rejected before transcription
+
+
+def test_audio_size_limit(client, fake_transcript, monkeypatch):
+    calls = fake_transcript("hello")
+    monkeypatch.setattr(main, "MAX_AUDIO_BYTES", 10)
+    assert upload(client, data=b"x" * 10).status_code == 200
+    r = upload(client, data=b"x" * 11)
+    assert r.status_code == 413
+    assert len(calls) == 1  # the oversized file never reached transcription
+
+
+def test_audio_empty(client):
+    assert upload(client, data=b"").status_code == 400
+
+
+def test_audio_missing_file(client):
+    assert client.post("/api/analyze-audio", data={"sender": "x"}).status_code == 422
+
+
+def test_audio_sender_too_long(client, fake_transcript):
+    fake_transcript("hello")
+    assert upload(client, sender="x" * 321).status_code == 422
+
+
+def test_audio_transcription_unavailable(client, fake_transcript):
+    fake_transcript(main.transcribe.TranscriptionUnavailable("speech model not installed"))
+    r = upload(client)
+    assert r.status_code == 503
+    assert r.json()["detail"] == "speech model not installed"
+
+
+def test_audio_unreadable(client, fake_transcript):
+    fake_transcript(ValueError("bad codec"))
+    r = upload(client)
+    assert r.status_code == 422
+    assert "Could not read" in r.json()["detail"]
+
+
+def test_audio_no_speech(client, fake_transcript):
+    fake_transcript("")
+    r = upload(client)
+    assert r.status_code == 422
+    assert "No speech" in r.json()["detail"]
+
+
+def test_audio_invalid_channel_falls_back_to_call(client, fake_transcript):
+    fake_transcript("hello")
+    # With no sender, the "call" channel adds a missing caller ID flag.
+    flags = upload(client, channel="fax").json()["flags"]
+    assert any(f["category"] == "caller_id" for f in flags)
+
+
+def test_audio_email_channel_has_no_caller_id_flag(client, fake_transcript):
+    fake_transcript("hello")
+    flags = upload(client, channel="email").json()["flags"]
+    assert not any(f["category"] == "caller_id" for f in flags)
