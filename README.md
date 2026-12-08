@@ -10,7 +10,9 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-Open http://localhost:8000. The first audio upload downloads a small Whisper speech model (about 75 MB for the default `base`; set `WHISPER_MODEL=tiny` for faster, less accurate transcription). API docs are at http://localhost:8000/docs.
+Open http://localhost:8000.
+
+**Optional, for uploading recordings:** `pip install -r requirements-audio.txt`. This needs Python 3.9-3.13. On newer Python versions (for example 3.15) the speech package `onnxruntime` can't be installed, so create the venv with an older Python (`py -3.12 -m venv .venv` on Windows). The rest of the app, including live listening, works without it. The first audio upload downloads a small Whisper speech model (about 75 MB for the default `base`; set `WHISPER_MODEL=tiny` for faster, less accurate transcription). API docs are at http://localhost:8000/docs.
 
 ## API
 

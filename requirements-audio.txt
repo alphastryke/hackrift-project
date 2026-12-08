@@ -1,0 +1,4 @@
+# Optional: speech-to-text for uploaded recordings.
+# Needs Python 3.9-3.13 (onnxruntime has no wheels for newer versions yet).
+-r requirements.txt
+faster-whisper>=1.0

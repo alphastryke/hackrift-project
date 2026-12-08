@@ -27,7 +27,7 @@ def _get_model():
                 from faster_whisper import WhisperModel
             except ImportError as e:
                 raise TranscriptionUnavailable(
-                    "faster-whisper is not installed. Run: pip install faster-whisper"
+                    "Recording upload needs the optional speech model. Install it with: pip install -r requirements-audio.txt (requires Python 3.9-3.13). Live listening still works without it."
                 ) from e
             try:
                 _model = WhisperModel(MODEL_NAME, device="cpu", compute_type="int8")
