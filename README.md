@@ -1,3 +1,13 @@
+---
+title: SureOrNot
+emoji: 🛡
+colorFrom: red
+colorTo: yellow
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # SureOrNot (hackathon prototype)
 
 Paste an SMS, chat message, email or call transcript, plus the sender (phone number, caller ID or email address). The app returns a 0-100 risk score, a label (`low_risk`, `suspicious`, `likely_scam`, or `spam` for promotional messages that don't look like scams, or `harmful` for offers to sell illegal or banned goods), the red flags it found, and advice.
