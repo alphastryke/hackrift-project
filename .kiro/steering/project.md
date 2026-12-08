@@ -34,12 +34,11 @@ Scam Shield is a hackathon prototype. You paste an SMS, chat message, email or c
 
 ## Known issues, in priority order
 
-1. **Slow regexes (denial-of-service risk).** `URL_RE` and `EMAIL_RE` backtrack quadratically on long runs of letters, digits, dots or hyphens. A 20,000-character `a.a.a.…` input takes about 10 s, and `/api/analyze` accepts that length. The cases are in `tests/test_performance.py`. Fix this first, in its own PR.
-2. **False positives.**
+1. **False positives.**
    - Brand names are matched as substrings of the whole host, so `groups.google.com` matches "ups" and `pineapple.com` matches "apple".
    - Single keywords ("password", "bitcoin", "congratulations", "government", "CEO") score as suspicious even when nothing is being asked for.
    - A genuine bank code text that says "we will never ask for this code" is flagged.
-3. **Misses.** Each text rule counts only its first match, which under-scores prize scams. Some wordings aren't covered, for example "account is locked".
+2. **Misses.** Each text rule counts only its first match, which under-scores prize scams. Some wordings aren't covered, for example "account is locked".
 
 The proposed fix for item 2 is below. It is on hold; see "Open decisions".
 
@@ -55,5 +54,5 @@ The proposed fix for item 2 is below. It is on hold; see "Open decisions".
   - A hybrid: keep the rules as fast, explainable signals and a fallback, and add an AI score on top.
   - "Self-improvement" as a supervised feedback loop, not reinforcement learning. Either retrieve similar labelled examples into an LLM prompt, or retrain a small classifier on a schedule. Review user feedback before using it, to prevent poisoning.
   - Questions still open: does it have to run fully locally (the UI currently promises "runs locally, nothing is stored")? Where does labelled data come from? Is this a hackathon demo or a longer-term product?
-- **Until the pivot is decided, hold detector false-positive fixes.** The slow-regex fix is independent of the pivot and can go ahead.
+- **Until the pivot is decided, hold detector false-positive fixes.** The slow-regex fix (done) was independent of the pivot.
 - When a sender is a whole-word brand on an unrelated domain (`apple-farm.com`, `chasebank.com`), should it get a lower weight or no flag at all? Undecided.
