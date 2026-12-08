@@ -61,6 +61,15 @@ def test_url_clean(url):
     assert analyze_url(url) == []
 
 
+def test_malformed_url():
+    assert reasons(analyze_url("http://[::1")) == "Malformed URL"
+
+
+@pytest.mark.parametrize("url", ["http://", "https://", "http:///path"])
+def test_url_without_host(url):
+    assert analyze_url(url) == []
+
+
 def test_brand_on_its_own_domain_not_flagged():
     assert "imitates" not in reasons(analyze_url("https://www.netflix.com"))
 
