@@ -11,9 +11,12 @@ import re
 from dataclasses import dataclass, asdict
 from urllib.parse import urlparse
 
-URL_RE = re.compile(r"""(?i)\b((?:https?://|www\.)[^\s<>"')]+|(?:[a-z0-9-]+\.)+(?:com|net|org|info|xyz|top|click|link|ly|co|io|ru|tk|ml|ga|cf|gq|support|zip|mov)(?:/[^\s<>"')]*)?)""")
+# Bare domains may only start where a run of [\w.-] begins. Without that
+# lookbehind the regex retries the whole run from every character, which is
+# quadratic on long inputs such as "a.a.a.…".
+URL_RE = re.compile(r"""(?i)(\b(?:https?://|www\.)[^\s<>"')]+|(?<![\w.-])(?:[a-z0-9-]+\.)+(?:com|net|org|info|xyz|top|click|link|ly|co|io|ru|tk|ml|ga|cf|gq|support|zip|mov)(?:/[^\s<>"')]*)?)""")
 PHONE_RE = re.compile(r"(?<![\w@])(\+?\d[\d\-\s().]{7,}\d)(?![\w])")
-EMAIL_RE = re.compile(r"[\w.+-]+@([\w-]+(?:\.[\w-]+)+)")
+EMAIL_RE = re.compile(r"(?<![\w.+-])[\w.+-]+@([\w-]+(?:\.[\w-]+)+)")
 
 SHORTENERS = {"bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd", "buff.ly",
               "cutt.ly", "rb.gy", "shorturl.at", "tiny.cc", "rebrand.ly"}
