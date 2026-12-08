@@ -1,3 +1,13 @@
+---
+title: Scam Shield
+emoji: 🛡️
+colorFrom: red
+colorTo: yellow
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # Scam Shield (hackathon prototype)
 
 Paste an SMS, chat message, email or call transcript, plus the sender (phone number, caller ID or email address). The app returns a 0-100 risk score, a label (`low_risk`, `suspicious`, `likely_scam`), the red flags it found, and advice.
