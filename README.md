@@ -39,7 +39,6 @@ Detection mistakes we know about are kept as tests marked `xfail` in `tests/test
 
 - **False positives:** brand names found inside unrelated words (`groups.google.com` matches "ups", `pineapple.com` matches "apple"). Single keywords like "password", "bitcoin", "congratulations", "government" or "CEO" score as suspicious even when nothing is being requested.
 - **Misses:** each rule counts only its first match, and some wordings aren't covered (for example "account is locked").
-- **Slow inputs:** `URL_RE` and `EMAIL_RE` backtrack quadratically on long runs of letters, digits, dots or hyphens. A 20,000-character input such as `a.a.a.…` takes about 10 seconds, and each request like that holds a server thread, so a few of them can stall the app.
 
 ## API
 
