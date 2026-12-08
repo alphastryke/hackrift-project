@@ -27,6 +27,11 @@
   .flag { border-left:4px solid; padding:8px 10px; margin:8px 0; background:#0f172a; border-radius:6px; }
   .flag small { color:var(--muted); display:block; word-break:break-all; }
   .cat { font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
+  .row { display:flex; gap:10px; margin-top:10px; }
+  .row button, .row label.btn { flex:1; background:#334155; color:var(--text); text-align:center; margin:0; cursor:pointer; padding:10px; border-radius:8px; font-weight:600; font-size:14px; }
+  .row button.live { background:var(--red); color:#fff; animation:pulse 1.2s infinite; }
+  @keyframes pulse { 50% { opacity:.65; } }
+  #status { font-size:13px; color:var(--muted); margin-top:8px; min-height:18px; }
   ul { padding-left:20px; } .empty { color:var(--muted); }
   mark { background:#7f1d1d; color:#fff; border-radius:3px; padding:0 2px; }
   #highlight { white-space:pre-wrap; background:#0f172a; padding:10px; border-radius:8px; margin-top:10px; font-size:14px; }
@@ -54,6 +59,12 @@
       <input id="subject">
       <label>Message / transcript</label>
       <textarea id="text" placeholder="Paste the message here..."></textarea>
+      <div class="row">
+        <button id="listen" type="button">🎙️ Listen to call</button>
+        <label class="btn" for="audio">📁 Upload recording</label>
+        <input id="audio" type="file" accept="audio/*,.amr,.3gp" hidden>
+      </div>
+      <div id="status">Tip: for a live call, put it on speakerphone and click "Listen to call".</div>
       <button class="primary" id="go">Analyze</button>
     </section>
     <section class="card" id="result">
@@ -85,26 +96,87 @@ function highlight(text, flags){
     .forEach(e => { out = out.split(esc(e)).join('<mark>'+esc(e)+'</mark>'); });
   return out;
 }
+function render(d, body){
+  const c = colorFor(d.label);
+  $('result').innerHTML = `
+    <div class="gauge"><div class="score" style="color:${c}">${d.score}<span style="font-size:20px">/100</span></div>
+    <span class="badge" style="background:${c};color:#0f172a">${NAMES[d.label]}</span>
+    <div class="bar"><div style="width:${d.score}%;background:${c}"></div></div></div>
+    <h3>Red flags (${d.flags.length})</h3>
+    ${d.flags.length ? d.flags.map(f=>`<div class="flag" style="border-color:${f.weight>=.4?'var(--red)':f.weight>=.25?'var(--amber)':'var(--accent)'}">
+      <span class="cat">${esc(f.category.replace('_',' '))}</span><div>${esc(f.reason)}</div><small>${esc(f.evidence)}</small></div>`).join('') : '<div class="empty">None found.</div>'}
+    ${d.urls.length ? `<h3>Links found</h3><ul>${d.urls.map(u=>`<li>${esc(u)}</li>`).join('')}</ul>`:''}
+    <h3>What to do</h3><ul>${d.advice.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>
+    <h3>${d.transcript ? 'Transcript' : 'Highlighted message'}</h3><div id="highlight">${highlight(body, d.flags)}</div>`;
+}
+function setStatus(t){ $('status').textContent = t; }
+function currentBody(){ return {channel:$('channel').value, sender:$('sender').value, subject:$('subject').value, text:$('text').value}; }
 async function analyze(){
   $('go').disabled = true;
   try {
-    const body = {channel:$('channel').value, sender:$('sender').value, subject:$('subject').value, text:$('text').value};
+    const body = currentBody();
     const r = await fetch('/api/analyze', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
     if(!r.ok) throw new Error('Server error '+r.status);
-    const d = await r.json(); const c = colorFor(d.label);
-    $('result').innerHTML = `
-      <div class="gauge"><div class="score" style="color:${c}">${d.score}<span style="font-size:20px">/100</span></div>
-      <span class="badge" style="background:${c};color:#0f172a">${NAMES[d.label]}</span>
-      <div class="bar"><div style="width:${d.score}%;background:${c}"></div></div></div>
-      <h3>Red flags (${d.flags.length})</h3>
-      ${d.flags.length ? d.flags.map(f=>`<div class="flag" style="border-color:${f.weight>=.4?'var(--red)':f.weight>=.25?'var(--amber)':'var(--accent)'}">
-        <span class="cat">${esc(f.category.replace('_',' '))}</span><div>${esc(f.reason)}</div><small>${esc(f.evidence)}</small></div>`).join('') : '<div class="empty">None found.</div>'}
-      ${d.urls.length ? `<h3>Links found</h3><ul>${d.urls.map(u=>`<li>${esc(u)}</li>`).join('')}</ul>`:''}
-      <h3>What to do</h3><ul>${d.advice.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>
-      <h3>Highlighted message</h3><div id="highlight">${highlight(body.subject+(body.subject?'\n':'')+body.text, d.flags)}</div>`;
+    render(await r.json(), body.subject+(body.subject?'\n':'')+body.text);
   } catch(e){ $('result').innerHTML = `<div class="empty">Error: ${esc(e.message)}</div>`; }
   $('go').disabled = false;
 }
+
+// ---- Upload a recording ----
+$('audio').onchange = async () => {
+  const f = $('audio').files[0]; if(!f) return;
+  setStatus(`Transcribing ${f.name}... (first run downloads the speech model, this can take a minute)`);
+  $('go').disabled = true;
+  try {
+    const fd = new FormData();
+    fd.append('file', f); fd.append('sender', $('sender').value); fd.append('channel', 'call');
+    const r = await fetch('/api/analyze-audio', {method:'POST', body:fd});
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.detail || ('Server error '+r.status));
+    $('text').value = d.transcript; $('channel').value = 'call';
+    render(d, d.transcript);
+    setStatus(`Transcribed ${f.name}.`);
+  } catch(e){ setStatus('Upload failed: '+e.message); }
+  $('audio').value = ''; $('go').disabled = false;
+};
+
+// ---- Live listening (browser speech recognition) ----
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false, finalText = '', timer = null;
+async function liveAnalyze(extra){
+  const body = currentBody(); body.text = (finalText + (extra||'')).trim(); if(!body.text) return;
+  body.channel = 'call';
+  try {
+    const r = await fetch('/api/analyze', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+    if(r.ok) render(await r.json(), body.text);
+  } catch(e){}
+}
+function stopListening(){
+  listening = false; if(rec) rec.stop();
+  $('listen').classList.remove('live'); $('listen').textContent = '🎙️ Listen to call';
+  clearInterval(timer); setStatus('Stopped listening.');
+}
+$('listen').onclick = () => {
+  if(listening) return stopListening();
+  if(!SR){ setStatus('Live listening needs Chrome or Edge. You can still upload a recording.'); return; }
+  rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = 'en-US';
+  finalText = $('text').value ? $('text').value + ' ' : '';
+  let interim = '';
+  rec.onresult = ev => {
+    interim = '';
+    for(let i = ev.resultIndex; i < ev.results.length; i++){
+      const t = ev.results[i][0].transcript;
+      if(ev.results[i].isFinal) finalText += t + ' '; else interim += t;
+    }
+    $('text').value = finalText + interim;
+  };
+  rec.onerror = ev => { setStatus(ev.error === 'not-allowed' ? 'Microphone permission denied.' : 'Speech error: '+ev.error); if(ev.error==='not-allowed'||ev.error==='service-not-allowed') stopListening(); };
+  rec.onend = () => { if(listening) { try{ rec.start(); }catch(e){} } };  // keep going through pauses
+  rec.start(); listening = true;
+  $('listen').classList.add('live'); $('listen').textContent = '⏹ Stop listening';
+  setStatus('Listening... the risk score updates every few seconds.');
+  timer = setInterval(() => liveAnalyze(interim ? interim : ''), 3000);
+};
 $('go').onclick = analyze;
 </script>
 </body>

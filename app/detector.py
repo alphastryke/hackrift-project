@@ -70,6 +70,8 @@ TEXT_RULES = [
      r"\b(package (is )?(on hold|held|undeliverable)|delivery (failed|attempt)|customs fee|redelivery|shipping fee|unpaid (postage|fee))\b"),
     ("romance_job", 0.3, "Too-good-to-be-true job or investment offer",
      r"\b(work from home|earn \$?\d+[\d,]* (per|a) (day|week|hour)|guaranteed returns?|double your (money|investment)|risk[- ]free|investment opportunity|no experience needed)\b"),
+    ("call_script", 0.3, "Typical scam-call phrasing",
+     r"\b(stay on the line|do not hang up|don'?t hang up|this is (the )?(irs|fbi|social security|microsoft|amazon|your bank)|your (social security number|ssn) (has been|is) (suspended|compromised|linked)|(computer|device|account) (has been|is) (infected|hacked|compromised)|remote access|install (anydesk|teamviewer|quicksupport)|press (1|one|9|nine) to|speak (to|with) an? (agent|officer|representative)|read (me|us) the (code|numbers))\b"),
     ("generic_greeting", 0.1, "Generic greeting instead of your name",
      r"\b(dear (customer|user|client|member|sir|madam|account holder|valued))\b"),
 ]

@@ -10,7 +10,7 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-Open http://localhost:8000. API docs are at http://localhost:8000/docs.
+Open http://localhost:8000. The first audio upload downloads a small Whisper speech model (about 75 MB for the default `base`; set `WHISPER_MODEL=tiny` for faster, less accurate transcription). API docs are at http://localhost:8000/docs.
 
 ## API
 
@@ -21,6 +21,11 @@ Open http://localhost:8000. API docs are at http://localhost:8000/docs.
 ```
 
 `channel` is one of `message`, `sms`, `email`, `call`. Response: `score`, `label`, `flags[]` (`category`, `weight`, `reason`, `evidence`), `urls`, `phones`, `advice`.
+
+## Voice features
+
+- **Listen to call:** click the button, allow the microphone, and put the phone call on speakerphone. The browser transcribes speech live and the score refreshes every 3 seconds. Needs Chrome or Edge; Chrome sends the audio to Google for recognition. A web app can't tap call audio directly, because iOS and Android block that.
+- **Upload recording:** upload WAV, MP3, M4A, OGG, FLAC, AMR and similar files (25 MB max). The server transcribes them locally with faster-whisper and runs the same detector. `POST /api/analyze-audio` (multipart: `file`, optional `sender`).
 
 ## What it checks (`app/detector.py`)
 
@@ -36,6 +41,7 @@ Scores combine as `1 - prod(1 - weight)`, so several weak signals add up and one
 ## Ideas for next steps
 
 - Add an LLM second opinion behind an optional API key.
+- Real call screening through Twilio (forward suspicious calls to a number you own).
 - Train a classifier on the SMS Spam Collection and blend it with the rules.
 - Check links against Google Safe Browsing or PhishTank, and domain age via WHOIS.
 - Look up phone numbers in a reported-numbers database.
