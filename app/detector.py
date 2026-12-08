@@ -207,6 +207,10 @@ def combine(weights: list[float]) -> float:
     return 1 - p
 
 
+def label_for(score: float) -> str:
+    return "likely_scam" if score >= 65 else "suspicious" if score >= 35 else "low_risk"
+
+
 def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = "message") -> dict:
     full = f"{subject}\n{text}".strip()
     flags: list[Flag] = []
@@ -252,7 +256,7 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
 
     # mitigating: no flags from strong categories -> keep low
     score = round(combine([f.weight for f in flags]) * 100)
-    label = "likely_scam" if score >= 65 else "suspicious" if score >= 35 else "low_risk"
+    label = label_for(score)
     flags.sort(key=lambda f: f.weight, reverse=True)
     return {
         "score": score,
