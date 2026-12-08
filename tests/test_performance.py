@@ -33,10 +33,9 @@ def test_realistic_input_within_budget(text):
     assert elapsed(text) < BUDGET_SECONDS
 
 
-# Pathological inputs. Measured locally at about 10 s, 2.7 s and 1.8 s.
+# Pathological inputs. Before the fix these took about 10 s, 2.7 s and 1.8 s:
 # URL_RE and EMAIL_RE retry a long run of [a-z0-9-] characters from every
 # start position, so time grows with the square of the run length.
-@pytest.mark.xfail(reason="quadratic regex backtracking in URL_RE / EMAIL_RE, see README 'Known limitations'")
 @pytest.mark.parametrize("text", [
     fill("a."),
     fill("a-"),
