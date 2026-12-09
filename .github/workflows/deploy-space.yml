@@ -1,0 +1,40 @@
+name: Deploy to Hugging Face Space
+
+# Copies main to the Hugging Face Space after every push, so the public link always runs the latest main.
+# Setup (once): in GitHub, Settings > Secrets and variables > Actions:
+#   - secret   HF_TOKEN  = a Hugging Face access token with write access
+#   - variable HF_SPACE  = the Space id, for example your-name/sureornot
+# Until HF_SPACE is set, the job is skipped, so pushes never fail because of it.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-space
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    if: ${{ vars.HF_SPACE != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Push main to the Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE: ${{ vars.HF_SPACE }}
+        run: |
+          if [ -z "$HF_TOKEN" ]; then echo "::error::The HF_TOKEN secret is not set"; exit 1; fi
+          # The Space is a deployment target that only mirrors main, so overwriting its history is intended.
+          git push --force "https://hf:${HF_TOKEN}@huggingface.co/spaces/${HF_SPACE}" HEAD:main
+          url="https://$(echo "${HF_SPACE/\//-}" | tr '[:upper:]_.' '[:lower:]--').hf.space"
+          echo "Deployed. Live at $url (the Space takes a few minutes to build)"

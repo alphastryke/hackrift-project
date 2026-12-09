@@ -85,6 +85,20 @@ Use the language selector at the top right. It translates the whole page and the
 - The translations and the Chinese, Malay and Tamil keyword lists were written for this prototype and have not been reviewed by native speakers. Tamil coverage in particular is basic, because Tamil words change form heavily. Please review and extend them before real use.
 - Name masking in stored messages (for example "Dear John") only works for English greetings. Phone numbers, emails, long digit strings and URL paths are masked in every language.
 
+## Deploy (public link)
+
+The app runs as a free [Hugging Face Space](https://huggingface.co/docs/hub/spaces-sdks-docker) from the `Dockerfile` (Python 3.12, speech model `base` downloaded at build time, port 7860). The config is the block at the top of this README.
+
+One-time setup:
+1. On Hugging Face, create a Space: **New Space**, SDK **Docker**, template **Blank**, hardware **CPU basic (free)**.
+2. Create an access token with **write** permission (Settings > Access Tokens).
+3. In this GitHub repository, open Settings > Secrets and variables > Actions, and add the secret `HF_TOKEN` (the token) and the variable `HF_SPACE` (the Space id, for example `your-name/sureornot`).
+4. In the Space settings, add a secret `SUREORNOT_SALT` with a long random value, so sender hashes stay the same across restarts.
+
+After that, `.github/workflows/deploy-space.yml` copies `main` to the Space on every push (or run it by hand from the Actions tab). The link is `https://<owner>-<space>.hf.space`.
+
+Notes: the free Space sleeps after a period without visitors and takes a moment to wake up. Its disk is wiped on restart, so the anonymous database starts empty each time. Live listening in the browser needs HTTPS, which the Space provides.
+
 ## Data storage (anonymous, write-only)
 
 
