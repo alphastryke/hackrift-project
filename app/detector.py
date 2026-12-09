@@ -11,9 +11,18 @@ import re
 from dataclasses import dataclass, asdict
 from urllib.parse import urlparse
 
-DETECTOR_VERSION = "rules-2.1"
+DETECTOR_VERSION = "rules-3.0"
 
-URL_RE = re.compile(r"""(?i)\b((?:https?://|www\.)[^\s<>"')]+|(?:[a-z0-9-]+\.)+(?:com|net|org|info|xyz|top|click|link|ly|co|io|ru|tk|ml|ga|cf|gq|support|zip|mov)(?:/[^\s<>"')]*)?)""")
+# Four risk tiers: (minimum score, label). Spam and harmful are content classes that can
+# override the tier name (see analyze()), but the score always maps to a tier.
+TIERS = [(75, "likely_scam"), (50, "suspicious"), (25, "caution"), (0, "low_risk")]
+
+
+def tier_for(score: int) -> str:
+    return next(label for minimum, label in TIERS if score >= minimum)
+
+
+URL_RE = re.compile(r"""(?i)\b((?:https?://|www\.)[^\s<>"')]+|(?:[a-z0-9-]+\.)+(?:com|net|org|info|xyz|top|click|link|ly|co|io|ru|tk|ml|ga|cf|gq|support|zip|mov|my|sg|hk|cn|id|th|ph|tw|jp|kr|in|me|cc|tv|ws|to|app|site|online|shop|store|live|vip|bet|win|club|pw|biz|us|uk|au)(?:/[^\s<>"')]*)?)""")
 PHONE_RE = re.compile(r"(?<![\w@])(\+?\d[\d\-\s().]{6,}\d)(?![\w])")   # 8+ digits (Singapore numbers have 8)
 EMAIL_RE = re.compile(r"[\w.+-]+@([\w-]+(?:\.[\w-]+)+)")
 
@@ -85,13 +94,15 @@ TEXT_RULES = [
 # (topic, weight, regex)
 TOPIC_RULES = [
     ("gambling", 0.2,
-     r"\b(casino|sportsbook|betting (tips?|sites?|odds)|online bet(s|ting)?|place (a|your) bets?|gambl(e|ing|er)s?|slot machines?|poker|roulette|blackjack|bookmaker|wager(s|ing)?|parlays?|fixed matches|sure (bets?|wins?)|bet365|1xbet)\b"),
+     r"\b(casino|live casino|sports ?book|betting (tips?|sites?|odds|agent|account)|online bet(s|ting)?|place (a|your) bets?|gambl(e|ing|er)s?|slot machines?|slots?|poker|roulette|blackjack|baccarat|bookmaker|bookie|wager(s|ing)?|parlays?|fixed matches|sure (bets?|wins?)|bet365|1xbet|horse rac(e|ing)|racing account|4d|toto|togel|live dealer)\b|(?-i:\b[A-Z]{2,}(?: [A-Z]{2,})* BET\b)"),
     ("lending", 0.2,
      r"\b(payday loans?|instant loans?|quick loans?|easy loans?|bad credit loans?|loan sharks?|no credit check|guaranteed (loan )?approval|pre-?approved (loan|credit)|cash advance|money ?lenders?|advance fee|processing fee (for|to) (your )?loan|loan (without|no) (collateral|documents?)|need (quick |fast |extra |urgent )?cash|(fast|quick|instant|easy|urgent) cash|cash (service|loans?|advance)|loans? (service|offer)|\\d[\\d,]*\\s*[x×]\\s*\\d{1,3}\\s*(mths?|mos?|months?)|loans? up to \$?\d[\d,]*|(business|personal|fast|instant|quick|easy|cash|urgent) loans?)\b"),
     ("illegal", 0.25,   # illegal goods: a mention is low, selling language raises it
      r"\b(cocaine|heroin|meth(amphetamine)?|fentanyl|mdma|ecstasy pills?|cannabis|marijuana|weed|thc|delta-?8|buy (drugs|cocaine|heroin)|counterfeit|fake (ids?|passports?|documents?|licen[sc]es?|currency|money|diplomas?)|unlicensed (firearms?|guns?)|buy (a )?(gun|firearm|weapon)s?|ghost guns?)\b"),
     ("illegal", 0.5,    # crime services are serious on their own
      r"\b(stolen (cards?|credit cards?|data|accounts?|identities)|carding|cvv dumps?|dark ?web|hitman|money mules?|launder(ing)?|hacking services?|hack (your|an?) (ex|account|facebook|instagram|whatsapp)|ddos for hire)\b"),
+    ("counterfeit", 0.25,
+     r"\b(super ?a goods?|a-?grade (bags?|watches|goods)|replicas?|1:1 (quality|copy)|mirror quality|first[- ]hand source|factory (direct|source|price)|top luxury|luxury (factory|goods)|counter(-| )?(quality|level|goods)|high ?(quality )?(copy|imitation)|fake (bags?|watches|branded)|imitation (bags?|watches|products?)|completely fake|(not|impossible to) (identify|tell) the authenticity|designer (replica|copy))\b|(?:\b(lv|louis vuitton|chanel|gucci|dior|hermes|rolex|omega|panerai|longines|prada|burberry|cartier|patek)\b.{0,120}\b(wholesale|factory|agents?)\b|\b(wholesale|factory|agents?)\b.{0,120}\b(lv|louis vuitton|chanel|gucci|dior|hermes|rolex|omega|panerai|longines|prada|burberry|cartier|patek)\b)"),
     ("adult", 0.25,
      r"\b(xxx|porn(ography)?|nudes?|naked|onlyfans|sex ?cams?|escorts?|hook ?ups?|adult (content|dating|sites?)|sexting|explicit (photos?|videos?)|hot singles|horny)\b"),
     ("adult", 0.6,   # sextortion
@@ -113,6 +124,8 @@ TOPIC_INFO = {
                 "This mentions activity that may be illegal, such as drugs, stolen data, fake documents or money laundering. Taking part can bring legal trouble, and offers like this are frequently scams or traps."),
     "vapes": ("Vapes / e-cigarettes",
               "Vapes and e-cigarettes are banned in many places. In Singapore, buying, using, possessing, importing or selling them is illegal, with heavy penalties, and some vapes contain drugs such as etomidate. Do not buy from or reply to sellers."),
+    "counterfeit": ("Counterfeit goods",
+                    "Selling counterfeit ('replica', 'super A', 'factory source') goods is an offence in Singapore. Offers like this also often take payment and never deliver, or move you to a private chat so there is no record. Don't pay or share your details."),
     "adult": ("Adult content",
               "Adult content is commonly used as bait for scams and blackmail (sextortion). Don't send photos or money. If someone threatens to share your images, stop replying, keep the evidence and report it."),
     "substances": ("Age-restricted products",
@@ -139,9 +152,11 @@ PROMO_RULES = [
     r"\bwhile (stocks?|supplies) last\b",
 ]
 SALE_INTENT = (r"\b(looking for|contact (us|me)|whatsapp|telegram|wechat|dm (us|me)|pm me|deliver(y|s|ed)?|"
-               r"shipping|bulk|wholesale|for sale|buy|selling|in stock|available|cash on delivery|cod|discreet|order)\b")
-CHAT_PUSH_RE = re.compile(r"\b(whats ?app|wasap|wassap|watsap|telegram|wechat|line|signal)\b\s*[>:\-]|\b(add|contact|msg|message|chat|text|ping|dm)\s+(me|us)\s+(on|via|at)\s+(whats ?app|wasap|telegram|wechat)\b", re.I)
-WHATSAPP_LOOKALIKE = re.compile(r"(^|[.-])(wasap+|wassap+|whatsap|watsap+|wasapp)([.-]|$)")
+               r"shipping|bulk|wholesale|for sale|buy|selling|in stock|available|cash on delivery|cod|discreet|order|"
+               r"add (me|us)|agents?|first[- ]hand|factory|top[- ]?up|credits?)\b")
+CHAT_WORDS = r"(?:whats ?app|what'?s ?app|whatt?ap+|wasap+|wassap+|watsap+|telegram|wechat)"
+CHAT_PUSH_RE = re.compile(rf"\b{CHAT_WORDS}\s*[>:@\-]|\b(add|contact|msg|message|chat|text|ping|dm)\b[^\n]{{0,25}}?\b{CHAT_WORDS}\b", re.I)
+WHATSAPP_LOOKALIKE = re.compile(r"(^|[.-])(wasap+|wassap+|whatsap+|whatap+|watsap+)([.-]|$)")
 # a letter-digit-letter mix inside a word, such as L0CAL or fr33
 OBFUSCATED_RE = re.compile(r"\b[A-Za-z]+[01345][A-Za-z]{2,}\b")
 
@@ -173,6 +188,7 @@ ML_TOPIC_RULES = [
     ("illegal", 0.25, r"毒品|大麻|冰毒|可卡因|海洛因|摇头丸|k粉|假(证件|护照|身份证|钞)|枪支|dadah|ganja|syabu|kokain|pil kuda|ekstasi|pasport palsu|senjata api|போதைப்பொருள்|கஞ்சா|ஹெராயின்|கொகைன்|போலி கடவுச்சீட்டு"),
     ("illegal", 0.5, r"洗钱|盗刷|被盗(信用)?卡|暗网|黑客服务|(租|出租|租借|买卖|出售)(银行)?账户|借出银行账户|pengubahan wang haram|kad kredit curi|akaun mule|sewa akaun bank|jual akaun bank|பணமோசடி|திருடப்பட்ட அட்டை"),
     ("vapes", 0.25, r"电子烟|烟弹|烟油|rokok elektronik|e-rokok|cecair vape|மின் சிகரெட்|வேப்"),
+    ("counterfeit", 0.25, r"高仿|A货|仿品|复刻|原单|仿冒|山寨|barang tiruan|replika|barang kembar|போலி (பைகள்|கடிகாரம்)"),
     ("adult", 0.25, r"色情|成人(内容|网站|视频)|裸照|裸聊|约炮|援交|情色|lucah|porno|bogel|pelacur|ஆபாச|நிர்வாண"),
     ("adult", 0.6, r"我(有|掌握)你的(裸照|视频|私密照片)|否则(公开|发给)|saya ada (gambar|video) (bogel|lucah) anda|jika tidak (saya )?(sebar|hantar)"),
     ("substances", 0.1, r"烟草|香烟|酒精|啤酒|威士忌|烈酒|rokok|alkohol|arak|tembakau|சிகரெட்|மது"),
@@ -246,7 +262,7 @@ def analyze_url(raw: str) -> list[Flag]:
     if "@" in (p.netloc or ""):
         flags.append(Flag("link", 0.5, "URL contains '@' to disguise the real host", raw))
     if WHATSAPP_LOOKALIKE.search(host) and reg not in {"whatsapp.com", "whatsapp.net", "wa.me"}:
-        flags.append(Flag("link", 0.25, "Link opens a WhatsApp chat through a third-party site, not an official WhatsApp address", raw))
+        flags.append(Flag("chat_push", 0.25, "Link opens a WhatsApp chat through a third-party site, not an official WhatsApp address", raw))
     if tld in RISKY_TLDS:
         flags.append(Flag("link", 0.3, f"Uses a high-abuse top-level domain (.{tld})", raw))
     if host.count(".") >= 4:
@@ -404,18 +420,22 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
             flags.append(Flag("risky_topic", w, f"Mentions: {title.lower()}", ev))
 
     # promotional / sales wording on top of a risky topic scores higher than a plain mention
-    promo_like = _sale_match(full) or (promo_hits and promo_hits[0])
-    if promo_like and topic_hits.keys() & {"gambling", "lending", "adult", "substances"}:
+    chat_cue = CHAT_PUSH_RE.search(full)
+    promo_like = _sale_match(full) or (promo_hits and promo_hits[0]) or chat_cue
+    promo_topics = topic_hits.keys() & {"gambling", "lending", "adult", "substances"}
+    if promo_like and promo_topics:
         ev = promo_like if isinstance(promo_like, str) else promo_like.group(0)
-        flags.append(Flag("topic_promotion", 0.2, "Promotes or sells a risky product or service", ev))
+        # promoting gambling is an offence in Singapore, so it weighs more than the other topics
+        flags.append(Flag("topic_promotion", 0.35 if "gambling" in promo_topics else 0.2,
+                          "Promotes or sells a risky product or service", ev))
 
     # offering / soliciting banned or illegal goods is treated as more serious than a mention
-    if topic_hits.keys() & {"illegal", "vapes"} and _sale_match(full):
-        flags.append(Flag("illegal_sale", 0.6, "Offers or seeks to sell illegal or banned goods",
-                          _sale_match(full).group(0)))
+    sale = _sale_match(full) or CHAT_PUSH_RE.search(full)
+    if topic_hits.keys() & {"illegal", "vapes", "counterfeit"} and sale:
+        flags.append(Flag("illegal_sale", 0.6, "Offers or seeks to sell illegal or banned goods", sale.group(0)))
 
     score = round(combine([f.weight for f in flags]) * 100)
-    label = "likely_scam" if score >= 65 else "suspicious" if score >= 35 else "low_risk"
+    label = tier = tier_for(score)
     scam_signals = {"credentials", "threat", "payment", "link", "sender", "callback", "prize",
                     "delivery", "caller_id", "impersonation", "action"}
     cats_now = {f.category for f in flags}
@@ -427,6 +447,7 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
     return {
         "score": score,
         "label": label,
+        "tier": tier,
         "flags": [f.to_dict() for f in flags],
         "urls": urls,
         "phones": body_phones,
@@ -447,7 +468,7 @@ ADVICE = {
     "lending_sg": "Singapore: licensed moneylenders can't solicit loans by SMS, calls or messaging apps. Check the Ministry of Law's list of licensed moneylenders, never pay fees upfront, and report unlicensed moneylending to the Singapore Police Force.",
     "gambling_sg": "Singapore: only licensed operators may offer gambling. Joining unlicensed online gambling sites is an offence.",
     "risky_topic": "Treat offers involving gambling, loans, adult content or illegal activity with extra caution. Never pay fees up front or send personal photos.",
-    "harmful_1": "Don't reply, buy or share this. Selling or buying banned items such as vapes or drugs is illegal in many places, including Singapore, and offers like this can be traps or lead to prosecution.",
+    "harmful_1": "Don't reply, buy or share this. Selling or buying banned or counterfeit items such as vapes, drugs or fake branded goods is illegal in many places, including Singapore, and offers like this can be traps or lead to prosecution.",
     "harmful_2": "Report it to your local authority (in Singapore, the Health Sciences Authority for vapes, or the police).",
     "spam": "This looks like promotional spam. If you didn't ask for it, don't click or reply, and check any company is genuinely licensed before sharing details. Block the sender and delete it.",
     "obfuscation": "Odd spellings like L0CAL are used to slip past spam filters. Honest businesses rarely write this way.",

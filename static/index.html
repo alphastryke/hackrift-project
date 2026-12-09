@@ -36,6 +36,9 @@
   .row button, .row label.btn { flex:1; background:#334155; color:var(--text); text-align:center; margin:0; cursor:pointer; padding:10px; border-radius:8px; font-weight:600; font-size:14px; }
   .row button.live { background:var(--red); color:#fff; animation:pulse 1.2s infinite; }
   @keyframes pulse { 50% { opacity:.65; } }
+  .tiers { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-top:10px; }
+  .tier { font-size:11px; padding:3px 8px; border-radius:99px; border:1px solid #334155; color:var(--muted); text-transform:capitalize; }
+  .tier b { font-weight:600; } .tier.on { border-color:var(--tc); color:var(--text); background:#0f172a; box-shadow:0 0 0 1px var(--tc); }
   #status { font-size:13px; color:var(--muted); margin-top:8px; min-height:18px; }
   ul { padding-left:20px; } .empty { color:var(--muted); }
   mark { background:#7f1d1d; color:#fff; border-radius:3px; padding:0 2px; }
@@ -118,6 +121,10 @@ const I18N = {
   "l_likely_scam": "LIKELY SCAM",
   "l_suspicious": "SUSPICIOUS",
   "l_low_risk": "LOW RISK",
+  "l_caution": "CAUTION",
+  "tiers": "Risk tiers",
+  "s_gambling_ad": "Betting ad",
+  "s_fake_goods": "Fake goods ad",
   "s_bank_sms": "Bank SMS",
   "s_phishing_email": "Phishing email",
   "s_delivery_fee": "Delivery fee",
@@ -195,6 +202,10 @@ const I18N = {
   "l_likely_scam": "很可能是诈骗",
   "l_suspicious": "可疑",
   "l_low_risk": "低风险",
+  "l_caution": "需留意",
+  "tiers": "风险等级",
+  "s_gambling_ad": "赌博广告",
+  "s_fake_goods": "假货广告",
   "s_bank_sms": "银行短信",
   "s_phishing_email": "钓鱼邮件",
   "s_delivery_fee": "派送费用",
@@ -272,6 +283,10 @@ const I18N = {
   "l_likely_scam": "BERKEMUNGKINAN PENIPUAN",
   "l_suspicious": "MENCURIGAKAN",
   "l_low_risk": "RISIKO RENDAH",
+  "l_caution": "BERHATI-HATI",
+  "tiers": "Tahap risiko",
+  "s_gambling_ad": "Iklan judi",
+  "s_fake_goods": "Iklan barang tiruan",
   "s_bank_sms": "SMS bank",
   "s_phishing_email": "E-mel pancingan data",
   "s_delivery_fee": "Yuran penghantaran",
@@ -349,6 +364,10 @@ const I18N = {
   "l_likely_scam": "மோசடியாக இருக்க வாய்ப்பு",
   "l_suspicious": "சந்தேகத்திற்குரியது",
   "l_low_risk": "குறைந்த ஆபத்து",
+  "l_caution": "எச்சரிக்கை",
+  "tiers": "ஆபத்து நிலைகள்",
+  "s_gambling_ad": "சூதாட்ட விளம்பரம்",
+  "s_fake_goods": "போலிப் பொருள் விளம்பரம்",
   "s_bank_sms": "வங்கி SMS",
   "s_phishing_email": "ஃபிஷிங் மின்னஞ்சல்",
   "s_delivery_fee": "டெலிவரி கட்டணம்",
@@ -421,7 +440,8 @@ $('lang').onchange = () => {
 };
 
 // ---- rendering ----
-function colorFor(label) { return label==='harmful' ? 'var(--purple)' : label==='spam' ? 'var(--accent)' : label==='likely_scam' ? 'var(--red)' : label==='suspicious' ? 'var(--amber)' : label==='low_risk' ? 'var(--green)' : 'var(--orange)'; }  // unknown labels get a warning colour
+function colorFor(label) { return label==='harmful' ? 'var(--purple)' : label==='spam' ? 'var(--accent)' : label==='likely_scam' ? 'var(--red)' : label==='suspicious' ? 'var(--orange)' : label==='caution' ? 'var(--amber)' : label==='low_risk' ? 'var(--green)' : 'var(--orange)'; }  // unknown labels get a warning colour
+const TIER_RANGES = [['low_risk','0–24'], ['caution','25–49'], ['suspicious','50–74'], ['likely_scam','75–100']];
 function labelName(label) { const k = 'l_' + label; return I18N[LANG][k] || I18N.en[k] || String(label || 'CAUTION').replace(/_/g,' ').toUpperCase(); }
 function catName(c) { return I18N[LANG]['c_' + c] || I18N.en['c_' + c] || c.replace(/_/g,' '); }
 function highlight(text, flags) {
@@ -436,7 +456,8 @@ function render(d, body) {
   $('result').innerHTML = `
     <div class="gauge"><div class="score" style="color:${c}">${d.score}<span style="font-size:20px">/100</span></div>
     <span class="badge" style="background:${c};color:#0f172a">${esc(labelName(d.label))}</span>
-    <div class="bar"><div style="width:${d.score}%;background:${c}"></div></div></div>
+    <div class="bar"><div style="width:${d.score}%;background:${c}"></div></div>
+    <div class="tiers" title="${t('tiers')}">${TIER_RANGES.map(([id, range]) => `<span class="tier ${id === (d.tier || d.label) ? 'on' : ''}" style="--tc:${colorFor(id)}">${esc(labelName(id))} <b>${range}</b></span>`).join('')}</div></div>
     ${(d.warnings||[]).length ? `<h3>${t('h_warnings')}</h3>${d.warnings.map(w => `<div class="warn ${w.topic==='self_harm'?'care':''}"><b>${w.topic==='self_harm'?'💙':'⚠️'} ${esc(w.title)}</b>${esc(w.message)}<small>${t('matched')}: ${esc(w.evidence)}${w.raises_score ? ' · ' + t('raised') : ''}</small></div>`).join('')}` : ''}
     <h3>${t('h_flags')} (${d.flags.length})</h3>
     ${d.flags.length ? d.flags.map(f => `<div class="flag" style="border-color:${f.weight>=.4?'var(--red)':f.weight>=.25?'var(--amber)':'var(--accent)'}">

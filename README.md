@@ -59,6 +59,19 @@ Privacy measures (`app/privacy.py`):
 - If your database already contains sample messages from before this change, remove them with `python -m app.purge_samples` (a dry run that shows the count), then `python -m app.purge_samples --delete`.
 - Masking is pattern-based and will miss some details, so the UI asks users not to paste personal information.
 
+## Risk tiers
+
+The score always maps to one of four tiers (edit `TIERS` in `app/detector.py` to change the ranges):
+
+| Score | Tier | Colour |
+|---|---|---|
+| 0–24 | Low risk | green |
+| 25–49 | Caution | yellow |
+| 50–74 | Suspicious | orange |
+| 75–100 | Likely scam | red |
+
+Two content classes can replace the tier name on the badge while the tier stays visible underneath: **spam / promotional** (blue) for marketing messages that don't look like scams, and **illegal / harmful content** (purple) for offers to sell illegal or banned goods (vapes, drugs, counterfeit goods).
+
 ## What it checks (`app/detector.py`)
 
 | Area | Examples |
@@ -66,7 +79,7 @@ Privacy measures (`app/privacy.py`):
 | Message text | urgency, threats, requests for passwords/OTP/PIN, gift card/crypto payments, prizes, secrecy, delivery fees, fake job/investment offers |
 | Links | raw IPs, URL shorteners, punycode, `@` tricks, high-abuse TLDs, brand lookalikes (`paypa1.com`, `chase-secure-login.xyz`) |
 | Caller ID / phone | hidden or unknown, short codes, "one-ring" callback prefixes, fake-looking numbers |
-| Risky topics (content warnings) | gambling/betting, loans and lending, illegal activity, adult content and sextortion, age-restricted products (vaping, tobacco, alcohol, cannabis), self-harm |
+| Risky topics (content warnings) | gambling/betting, counterfeit goods, loans and lending, illegal activity, adult content and sextortion, age-restricted products (vaping, tobacco, alcohol, cannabis), self-harm |
 | Promotion and obfuscation | marketing wording ("special offer", "low rates", "apply now"); two or more hits without strong scam signals gives the `spam` label. Digits swapped for letters ("L0CAL") are flagged separately |
 | Email sender | brand named in display name or body but sent from a free or unrelated domain, lookalike sender domains |
 
