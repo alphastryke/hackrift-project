@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass, asdict
 from urllib.parse import urlparse
 
-DETECTOR_VERSION = "rules-7.1"
+DETECTOR_VERSION = "rules-7.2"
 
 # Four risk tiers: (minimum score, label). Spam and harmful are content classes that can
 # override the tier name (see analyze()), but the score always maps to a tier.
@@ -202,7 +202,7 @@ ML_TEXT = {
     "secrecy": r"不要(告诉|告知)(任何人|别人)|请保密|切勿(透露|告诉)|jangan (beritahu|bagitahu) (sesiapa|orang lain)|rahsiakan|யாரிடமும் சொல்ல வேண்டாம்|ரகசியமாக",
     "delivery": r"包裹(被扣|滞留|无法派送)|快递(异常|派送失败)|关税|清关费|运费|补缴|bungkusan (anda )?(ditahan|tertangguh)|penghantaran gagal|yuran kastam|பார்சல் (நிறுத்த|தடுத்த)|சுங்க கட்டண|டெலிவரி தோல்வி",
     "hostage_scam": r"赎金|撕票|不要报警|别报警|(你的|您的)(儿子|女儿|孩子|老公|老婆|父母|妈妈|爸爸)[^，。,.]{0,10}(在我们手上|在我们这里|被我们)|tebusan|(anak|suami|isteri|ibu|bapa)( anda)? (ada )?(dengan kami|di tangan kami|diculik)|jangan (lapor|hubungi) polis|மீட்புத்தொகை|போலீசிடம் சொல்லாதீர்கள்|காவல்துறையிடம் சொல்ல வேண்டாம்",
-    "too_good_ml": r"兼职|在家(工作|赚钱)|日赚|日入|月入(过)?万|轻松赚钱|稳赚|保本|高回报|投资(机会|理财)|刷单|返利|带单|无抵押|免审|秒批|当天放款|零手续费|无需(抵押|担保)|不(收|用)(任何)?费用|每(天|周|月)\d{1,4}%|(?<!\d)\d{1,4}%(日|周|月)?收益|kerja dari rumah|kerja sambilan|pulangan terjamin|untung pasti|pendapatan pasif|peluang pelaburan|tanpa pengalaman|tanpa deposit|tanpa yuran|kelulusan (dalam masa|segera|terjamin)|bank tak lulus|\d{1,3}% (seminggu|sehari|sebulan|setiap (hari|minggu|bulan))|வீட்டிலிருந்து வேலை|பகுதி நேர வேலை|உத்தரவாத வருமானம்|முதலீட|வைப்புத்தொகை இல்லை|கட்டணம் இல்லை|உடனடி ஒப்புதல்",
+    "too_good_ml": r"兼职|在家(工作|赚钱)|日赚|日入|月入(过)?万|轻松赚钱|稳赚|保本|高回报|投资(机会|理财)|刷单|返利|带单|无抵押|免审|秒批|当天放款|零手续费|无需(抵押|担保)|不(收|用)(任何)?费用|每(天|周|月)\d{1,4}%|(?<!\d)\d{1,4}%(日|周|月)?收益|kerja dari rumah|kerja sambilan|pulangan terjamin|untung pasti|pendapatan pasif|peluang pelaburan|tanpa pengalaman|kelulusan (segera|terjamin)|\d{1,3}% (seminggu|sehari|sebulan|setiap (hari|minggu|bulan))|வீட்டிலிருந்து வேலை|பகுதி நேர வேலை|உத்தரவாத வருமானம்|முதலீட|உடனடி ஒப்புதல்",
     "call_script": r"请(不要|勿)挂(断|电话)|(身份|个人信息)(已)?(被)?(盗用|泄露)|jangan putuskan panggilan|jangan letak telefon|anda disyaki|அழைப்பைத் துண்டிக்க வேண்டாம்",
     # remote-access software (used by the 0.5 "remote-access software" rule only)
     "call_script_remote": r"远程(协助|控制)|屏幕共享|anydesk|teamviewer|kawalan jauh|தொலைநிலை அணுகல்",
@@ -211,7 +211,7 @@ ML_TEXT = {
 
 ML_TOPIC_RULES = [
     ("gambling", 0.2, r"赌博|赌场|博彩|投注|下注|赌球|百家乐|老虎机|外围|judi|kasino|pertaruhan|bertaruh|taruhan|togel|சூதாட்ட|சூது|கேசினோ|பந்தயம்"),
-    ("lending", 0.2, r"高利贷|急用钱|无抵押|免审|秒批|快速(贷款|放款)|(个人|商业|私人|小额)贷款|额度高达|低息贷款|pinjaman (segera|mudah|peribadi|perniagaan|tanpa)|ah ?long|lintah darat|tanpa semakan kredit|kelulusan (segera|terjamin)|wang segera|உடனடி கடன்|தனிநபர் கடன்|வணிக கடன்|எளிதான கடன்|குறைந்த வட்டி"),
+    ("lending", 0.2, r"高利贷|急用钱|放贷|放款|借贷公司|贷款公司|信贷公司|贷款额度|(轻松|快速|马上|立即|即时)(借钱|贷款)|无抵押|免审|秒批|快速(贷款|放款)|(个人|商业|私人|小额)贷款|额度高达|低息贷款|pinjaman (segera|mudah|peribadi|perniagaan|tanpa)|pemberi pinjaman|syarikat pinjaman|kadar faedah (hanya|serendah|cuma)|ah ?long|lintah darat|tanpa semakan kredit|kelulusan (segera|terjamin)|wang segera|உடனடி கடன்|கடன் வழங்குநர்|கடன் நிறுவன|தனிநபர் கடன்|வணிக கடன்|எளிதான கடன்|குறைந்த வட்டி"),
     ("illegal", 0.25, r"毒品|大麻|冰毒|可卡因|海洛因|摇头丸|k粉|假(证件|护照|身份证|钞)|枪支|dadah|ganja|syabu|kokain|pil kuda|ekstasi|pasport palsu|senjata api|போதைப்பொருள்|கஞ்சா|ஹெராயின்|கொகைன்|போலி கடவுச்சீட்டு"),
     ("illegal", 0.5, r"洗钱|盗刷|被盗(信用)?卡|暗网|黑客服务|(租|出租|租借|买卖|出售)(银行)?账户|借出银行账户|pengubahan wang haram|kad kredit curi|akaun mule|sewa akaun bank|jual akaun bank|பணமோசடி|திருடப்பட்ட அட்டை"),
     ("vapes", 0.25, r"电子烟|烟弹|烟油|rokok elektronik|e-rokok|cecair vape|மின் சிகரெட்|வேப்"),
@@ -223,9 +223,9 @@ ML_TOPIC_RULES = [
 ]
 
 PROMO_ML = [
-    r"优惠|折扣|特价|促销|限时(优惠|特价|折扣)|免费(送货|试用|报价|咨询|送)|立即(申请|购买|订购|咨询)|低利率|低息|包邮",
-    r"tawaran (istimewa|terhad)|diskaun|promosi|percuma|mohon sekarang|beli sekarang|kadar rendah|jualan murah|hubungi kami sekarang",
-    r"சிறப்பு சலுகை|சலுகை|தள்ளுபடி|இலவச டெலிவரி|இப்போதே (விண்ணப்பிக்க|வாங்க)|குறைந்த வட்டி",
+    r"利率(仅|只要|低至)|低至\s?\d+(\.\d+)?%|优惠|折扣|特价|促销|限时(优惠|特价|折扣)|免费(送货|试用|报价|咨询|送)|立即(申请|购买|订购|咨询)|低利率|低息|包邮",
+    r"kadar (faedah )?(hanya|serendah|cuma)|tawaran (istimewa|terhad)|diskaun|promosi|percuma|mohon sekarang|beli sekarang|kadar rendah|jualan murah|hubungi kami sekarang",
+    r"வட்டி விகிதம் (வெறும்|மட்டும்)|சிறப்பு சலுகை|சலுகை|தள்ளுபடி|இலவச டெலிவரி|இப்போதே (விண்ணப்பிக்க|வாங்க)|குறைந்த வட்டி",
 ]
 SALE_INTENT_ML = (r"联系(我们|我)|微信|电报|出售|批发|订购|购买|现货|送货|代购|"
                   r"hubungi (kami|saya)|jual|borong|beli|tempah|stok|penghantaran|tersedia|"
@@ -674,6 +674,11 @@ def _keep_bare(bare: set[int], flag: Flag) -> Flag:
     return flag
 
 
+# Chinese loan-ad promises ("no deposit, no fees", "approved within 30 minutes", "rejected by the bank?").
+# Like the English loan-promise rule, they only count inside a loan message.
+ZH_LOAN_PROMISE_RE = re.compile(r"(?i:(tiada|tanpa) (deposit|yuran|cagaran|penjamin)|(kelulusan|lulus) dalam (masa )?\d+ (minit|jam)|bank (tolak|tak lulus)|tolak pinjaman)|வைப்புத்தொகை இல்லை|கட்டணம் இல்லை|\d+ நிமிடங்களில் ஒப்புதல்|கடனை நிராகரி|无需(押金|抵押|担保)|免(押金|手续费|抵押)|不收(任何)?(手续费|费用|押金)|零手续费|\d+分钟(内)?(完成)?(审批|批核|放款|到账)|(当天|即日|即时)(审批|放款|到账)|银行(贷款)?(遭拒|被拒|拒绝|批不下)|黑户(也)?(可|能)贷")
+
+
 def _has_topic(text: str, topic: str) -> bool:
     return any(re.search(pat, text, re.I) for tp, _w, pat in TOPIC_RULES + ML_TOPIC_RULES if tp == topic)
 
@@ -898,6 +903,11 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
         if hits:
             flags.append(Flag("too_good", min(0.3 + 0.15 * (len(hits) - 1), 0.6),
                               "Too-good-to-be-true job or investment offer", sorted(hits)[0]))
+    if not any(f.reason.startswith("Promises guaranteed loan") for f in flags) and _has_topic(full, "lending"):
+        hits = {x.group(0) for x in ZH_LOAN_PROMISE_RE.finditer(full)}
+        if hits:
+            flags.append(Flag("too_good", min(0.3 + 0.15 * (len(hits) - 1), 0.6),
+                              "Promises guaranteed loan approval with no fees or checks", sorted(hits)[0]))
     pay = _too_high_pay(full)
     if pay:
         flags.append(Flag("too_good", 0.4, "Offers unusually high pay for little work", pay))
