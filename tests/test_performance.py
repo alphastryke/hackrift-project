@@ -28,7 +28,13 @@ def fill(chunk):
     fill("Hello, see you at lunch tomorrow. "),
     fill("!?"),
     fill("1 "),
-], ids=["scam_text", "plain_text", "punctuation", "spaced_digits"])
+    # many keyword matches, each checked for a nearby negation or self-introduction
+    fill("never send your password. "),
+    fill("Our CEO and the police. "),
+    fill("请勿提供验证码。"),
+    fill("உங்கள் கடவுச்சொல் அனுப்ப வேண்டாம். "),
+], ids=["scam_text", "plain_text", "punctuation", "spaced_digits",
+        "negated_requests", "authority_words", "zh_negated_requests", "ta_negated_requests"])
 def test_realistic_input_within_budget(text):
     assert elapsed(text) < BUDGET_SECONDS
 

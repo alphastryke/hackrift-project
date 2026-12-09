@@ -194,14 +194,18 @@ ML_TEXT = {
     "threat": r"账户(已)?被?(冻结|封|停用|暂停|锁定)|被冻结|逮捕|法律(行动|责任)|通缉|涉嫌洗钱|涉嫌诈骗|akaun( bank)?( anda)? (telah )?(digantung|dibekukan|ditutup|disekat|dikunci)|tindakan undang-undang|waran tangkap|ditangkap|கணக்கு (முடக்க|தடை)|கணக்கு\s*முட\S*ப்பட்டது|கைது|சட்ட நடவடிக்கை|வாரண்ட்",
     "credentials": r"密码|验证码|一次性密码|动态密码|银行卡号|卡号|安全码|身份证号|PIN码|kata laluan|kod otp|nombor kad|nombor pin|kod pengesahan|butiran bank|kod keselamatan|கடவுச்சொல்|பின் எண்|அட்டை எண்|சரிபார்ப்பு குறியீடு",
     "action": r"点击(链接|此链接|下方|以下)|请验证|立即验证|确认您的|更新您的(账户|资料|付款)|登录(验证|确认)|klik (pautan|link)|sila sahkan|sahkan (akaun|identiti)|kemas kini (akaun|maklumat)|log masuk untuk|இணைப்பை(க்)? கிளிக்|இங்கே கிளிக்|சரிபார்க்க|உறுதிப்படுத்த",
-    "payment": r"(支付|缴纳|交|付|转)[^，。,.]{0,12}(元|块|钱|费用|\d)[^，。,.]{0,8}(解锁|解冻|恢复|激活|解除)|(解锁|解冻|恢复|激活)[^，。,.]{0,10}(费|款|金)|bayar[^.,]{0,40}(buka|membuka) (semula |kunci )?(akaun|kad)|礼品卡|点卡|比特币|加密货币|虚拟货币|转账|汇款|西联|usdt|保证金|kad hadiah|bitcoin|kripto|pindahan wang|pemindahan wang|western union|wang pendahuluan|yuran (pendahuluan|pemprosesan)|பரிசு அட்டை|பிட்காயின்|பணப் ?பரிமாற்ற|பணம் அனுப்ப",
+    "payment": r"礼品卡|点卡|比特币|加密货币|虚拟货币|转账|汇款|西联|usdt|保证金|kad hadiah|bitcoin|kripto|pindahan wang|pemindahan wang|western union|wang pendahuluan|yuran (pendahuluan|pemprosesan)|பரிசு அட்டை|பிட்காயின்|பணப் ?பரிமாற்ற|பணம் அனுப்ப",
+    # demands to pay to unlock an account (used by the 0.65 "Demands payment to unlock" rule only)
+    "payment_unlock": r"(支付|缴纳|交|付|转)[^，。,.]{0,12}(元|块|钱|费用|\d)[^，。,.]{0,8}(解锁|解冻|恢复|激活|解除)|(解锁|解冻|恢复|激活)[^，。,.]{0,10}(费|款|金)|bayar[^.,]{0,40}(buka|membuka) (semula |kunci )?(akaun|kad)",
     "prize": r"恭喜(您)?中奖|中奖|获奖|幸运(用户|抽奖)|领取(奖品|奖金)|免费(领取|赠送)|tahniah|anda (telah )?menang|memenangi|hadiah wang tunai|tuntut hadiah|cabutan bertuah|loteri|வாழ்த்துகள்|பரிசு வென்|பரிசு விழுந்|லாட்டரி|இலவச பரிசு",
     "impersonation": r"银行(客服|安全部门)|警方|警察|金融管理局|税务局|iras|移民局|客服中心|法院|pihak bank|polis|bank negara|pejabat cukai|khidmat pelanggan|mahkamah|imigresen|வங்கி (பாதுகாப்பு|அதிகாரி)|காவல்துறை|போலீஸ்|வரி அதிகாரி|வாடிக்கையாளர் சேவை",
     "secrecy": r"不要(告诉|告知)(任何人|别人)|请保密|切勿(透露|告诉)|jangan (beritahu|bagitahu) (sesiapa|orang lain)|rahsiakan|யாரிடமும் சொல்ல வேண்டாம்|ரகசியமாக",
     "delivery": r"包裹(被扣|滞留|无法派送)|快递(异常|派送失败)|关税|清关费|运费|补缴|bungkusan (anda )?(ditahan|tertangguh)|penghantaran gagal|yuran kastam|பார்சல் (நிறுத்த|தடுத்த)|சுங்க கட்டண|டெலிவரி தோல்வி",
     "hostage_scam": r"赎金|撕票|不要报警|别报警|(你的|您的)(儿子|女儿|孩子|老公|老婆|父母|妈妈|爸爸)[^，。,.]{0,10}(在我们手上|在我们这里|被我们)|tebusan|(anak|suami|isteri|ibu|bapa)( anda)? (ada )?(dengan kami|di tangan kami|diculik)|jangan (lapor|hubungi) polis|மீட்புத்தொகை|போலீசிடம் சொல்லாதீர்கள்|காவல்துறையிடம் சொல்ல வேண்டாம்",
     "too_good_ml": r"兼职|在家(工作|赚钱)|日赚|日入|月入(过)?万|轻松赚钱|稳赚|保本|高回报|投资(机会|理财)|刷单|返利|带单|无抵押|免审|秒批|当天放款|零手续费|无需(抵押|担保)|不(收|用)(任何)?费用|每(天|周|月)\d{1,4}%|(?<!\d)\d{1,4}%(日|周|月)?收益|kerja dari rumah|kerja sambilan|pulangan terjamin|untung pasti|pendapatan pasif|peluang pelaburan|tanpa pengalaman|tanpa deposit|tanpa yuran|kelulusan (dalam masa|segera|terjamin)|bank tak lulus|\d{1,3}% (seminggu|sehari|sebulan|setiap (hari|minggu|bulan))|வீட்டிலிருந்து வேலை|பகுதி நேர வேலை|உத்தரவாத வருமானம்|முதலீட|வைப்புத்தொகை இல்லை|கட்டணம் இல்லை|உடனடி ஒப்புதல்",
-    "call_script": r"请(不要|勿)挂(断|电话)|(身份|个人信息)(已)?(被)?(盗用|泄露)|远程(协助|控制)|屏幕共享|anydesk|teamviewer|jangan putuskan panggilan|jangan letak telefon|kawalan jauh|anda disyaki|அழைப்பைத் துண்டிக்க வேண்டாம்|தொலைநிலை அணுகல்",
+    "call_script": r"请(不要|勿)挂(断|电话)|(身份|个人信息)(已)?(被)?(盗用|泄露)|jangan putuskan panggilan|jangan letak telefon|anda disyaki|அழைப்பைத் துண்டிக்க வேண்டாம்",
+    # remote-access software (used by the 0.5 "remote-access software" rule only)
+    "call_script_remote": r"远程(协助|控制)|屏幕共享|anydesk|teamviewer|kawalan jauh|தொலைநிலை அணுகல்",
     "generic_greeting": r"(亲爱的|尊敬的)(用户|客户|会员)|pelanggan yang dihormati|pengguna yang dihormati|அன்புள்ள (வாடிக்கையாளர|பயனர)",
 }
 
@@ -263,6 +267,31 @@ def _normalize_leet(s: str) -> str:
     return s.translate(str.maketrans({"0": "o", "1": "l", "3": "e", "5": "s", "@": "a", "$": "s"}))
 
 
+BRAND_DOMAINS = set().union(*BRANDS.values())
+SHORT_BRAND = 4     # brands this short ("ups", "irs", "dhl", "usps") only count as a whole word
+LONG_BRAND = 6      # brands this long ("paypal", "amazon") also count inside a word ("securepaypal")
+
+
+def _brand_in(name: str, brand: str) -> bool:
+    """True if a host or display name uses the brand as a word of its own, not inside an unrelated word.
+
+    The name is split on anything that isn't a letter or digit ("ups-redelivery.top" -> "ups",
+    "redelivery", "top"), and leetspeak is read as letters ("paypa1" -> "paypal"). Short brands must be
+    a whole token, so "groups" doesn't match "ups". Five-letter brands may also start a token
+    ("applesupport"), but not end one ("pineapple"). Brands of six or more letters may appear anywhere,
+    including across separators ("pay-pal").
+    """
+    variants = (name.lower(), _normalize_leet(name.lower()))
+    if len(brand) >= LONG_BRAND and any(brand in re.sub(r"[^a-z0-9]+", "", v) for v in variants):
+        return True
+    for token in {t for v in variants for t in re.split(r"[^a-z0-9]+", v) if t}:
+        if token == brand:
+            return True
+        if len(brand) > SHORT_BRAND and token.startswith(brand):
+            return True
+    return False
+
+
 def analyze_url(raw: str) -> list[Flag]:
     flags: list[Flag] = []
     url = raw if re.match(r"(?i)https?://", raw) else "http://" + raw
@@ -297,12 +326,11 @@ def analyze_url(raw: str) -> list[Flag]:
     if url.lower().startswith("http://") and raw.lower().startswith("http://"):
         flags.append(Flag("link", 0.1, "Link is not encrypted (http)", raw))
 
-    # brand impersonation
-    label_text = _normalize_leet(host)
-    for brand, legit in BRANDS.items():
-        if reg in legit:
-            continue
-        if brand in label_text.replace("-", "").replace(".", ""):
+    # brand impersonation (skipped for any listed brand's own domain, e.g. groups.google.com)
+    if reg in BRAND_DOMAINS:
+        return flags
+    for brand in BRANDS:
+        if _brand_in(host, brand):
             flags.append(Flag("link", 0.6, f"Domain imitates '{brand}' but isn't an official {brand} domain", raw))
             break
         main = _normalize_leet(reg.split(".")[0])
@@ -372,7 +400,7 @@ def analyze_email_sender(sender: str, body_brands: set[str]) -> list[Flag]:
     domain = m.group(1).lower()
     reg = _registrable(domain)
     display = sender.split("<")[0].lower() if "<" in sender else ""
-    claimed = {b for b in BRANDS if b in display}
+    claimed = {b for b in BRANDS if _brand_in(display, b)}
     # a brand named only in the body counts when the sender is a free mailbox
     # or a lookalike domain; a neutral company domain is not flagged for it
     if reg in FREE_MAIL or any(f.weight >= 0.5 for f in analyze_url(domain)):
@@ -487,13 +515,163 @@ HOSTAGE_ML_WEAK_RE = re.compile(r"绑架|绑票|人质|culik|penculik|tawanan|�
 HOSTAGE_ML_MONEY_RE = re.compile(r"钱|元|块|万|转账|汇款|付|给我们|bayar|wang|ringgit|duit|rm ?\d|\$ ?\d|பணம்|கொடுங்கள்|செலுத்த", re.I)
 
 
-def _ml_match(cat: str, text: str):
+# Which ML_TEXT pattern each English rule falls back to. A category with several English
+# rules must not reuse one multilingual pattern for all of them, or a single word ("bitcoin")
+# is counted once per rule. Rules not listed use the pattern named after their category;
+# None means the rule has no multilingual fallback.
+ML_RULE_KEYS = {
+    "Demands payment to unlock, restore or release an account, card or service": "payment_unlock",
+    "Asks you to install remote-access software so someone can control your device": "call_script_remote",
+    "Mentions ransom, hostages or kidnapping": None,     # covered by the 0.7 hostage rule's fallback
+}
+
+
+def _ml_key(cat: str, reason: str) -> str | None:
+    key = ML_RULE_KEYS.get(reason, cat)
+    return key if key in ML_TEXT else None
+
+
+def _ml_match(key: str, text: str):
     """Chinese / Malay / Tamil fallback for a text rule."""
-    m = re.search(ML_TEXT[cat], text, re.I)
-    if m or cat != "hostage_scam":
+    m = re.search(ML_TEXT[key], text, re.I)
+    if m or key != "hostage_scam":
         return m
     weak = HOSTAGE_ML_WEAK_RE.search(text)
     return weak if weak and HOSTAGE_ML_MONEY_RE.search(text) else None
+
+
+# ---------------------------------------------------------------------------
+# Bare keywords. A credential, payment, prize or authority word on its own
+# ("I forgot my wifi password", "bitcoin prices", "Congratulations on the baby",
+# "the government announced") is not a scam signal. These flags keep full weight
+# only when something is being asked for, or another scam signal is present.
+# ---------------------------------------------------------------------------
+_CRED_TERMS = (r"passwords?|passcodes?|otps?|one[- ]time (?:code|password)s?|verification codes?|pin(?: number)?s?|ssn|"
+               r"social security(?: number)?|card (?:number|details)|cvv|security codes?|bank details|routing number|"
+               r"seed phrase|recovery phrase|login details|nric|ic number|singpass")
+_PAY_TERMS = (r"gift ?cards?|itunes cards?|google play cards?|steam cards?|bitcoins?|btc|crypto(?:currency)?|usdt|"
+              r"western union|moneygram|wire transfers?|bank transfers?|zelle|cash ?app")
+# English request verbs. Negated requests ("do not share this OTP", "never send your PIN") don't count.
+_CRED_ASK_RE = re.compile(rf"(?i)\b(send|share|give|tell|read|provide|confirm|reply (?:back )?with|enter|type|key in|input|submit|"
+                          rf"verify|disclose|forward|text|sms|whatsapp|email|repeat|need|require|what'?s|what is)\b"
+                          rf"[^.!?\n]{{0,30}}?\b(?:{_CRED_TERMS}|codes?|digits)\b"
+                          rf"|\bread (?:it |them )?(?:out|back)\b")
+_PAY_ASK_RE = re.compile(rf"(?i)\b(pay|payment|paid|send|buy|purchase|transfer|deposit|top ?up|invest|convert|load|redeem)\b"
+                         rf"[^.!?\n]{{0,30}}?\b(?:{_PAY_TERMS})\b"
+                         rf"|\b(?:{_PAY_TERMS})\b ?(?:payments?|codes?|pins?|wallet|address|atm|kiosk|machine)\b")
+_NEGATION_EN_RE = re.compile(r"(?i)\b(never|not|no one|nobody|without|don'?t|doesn'?t|won'?t|shouldn'?t|cannot|can'?t)\b[^.!?\n]{0,12}$")
+# Chinese and Malay put the verb before the noun, Tamil after it.
+_CRED_ML = r"密码|验证码|一次性密码|动态密码|银行卡号|卡号|安全码|身份证号|pin码|kata laluan|kod otp|otp|nombor kad|nombor pin|kod pengesahan|butiran bank|kod keselamatan|கடவுச்சொல்|பின் எண்|அட்டை எண்|சரிபார்ப்பு குறியீடு|ஓடிபி|otp"
+_PAY_ML = r"礼品卡|点卡|比特币|加密货币|虚拟货币|usdt|西联|kad hadiah|bitcoin|kripto|western union|பரிசு அட்டை|பிட்காயின்"
+_ASK_ML_RE = {
+    "credentials": re.compile(rf"(?i)(提供|告诉|告知|发送|发给|发我|输入|报给|报出|念|读出|回复|填写|给我)[^，。,.!?！？]{{0,10}}({_CRED_ML})"
+                              rf"|({_CRED_ML})[^，。,.!?！？]{{0,10}}(发给|发送|告诉|给我)"
+                              rf"|\b(berikan|beri|hantar(kan)?|kongsi(kan)?|beritahu|masukkan|sebut(kan)?|balas dengan)\b[^.!?\n]{{0,25}}({_CRED_ML})"
+                              rf"|({_CRED_ML})\S*\s*(\S+\s+){{0,2}}(அனுப்ப|சொல்ல|பகிர|கொடு|தெரிவி|உள்ளிடு)"),
+    "payment": re.compile(rf"(?i)(用|支付|付款|购买|买|充值|存入)[^，。,.!?！？]{{0,8}}({_PAY_ML})"
+                          rf"|\b(bayar|beli|hantar|pindahkan|guna(kan)?|depositkan)\b[^.!?\n]{{0,25}}({_PAY_ML})"
+                          rf"|({_PAY_ML})\S*\s*(\S+\s+){{0,2}}(செலுத்த|வாங்க|அனுப்ப)"),
+}
+_NEGATION_ML_BEFORE_RE = re.compile(r"(?i)(请勿|勿|不要|别|切勿|绝不|不会|从不|jangan|tidak akan|tak akan|tidak perlu)\s*\S{0,3}\s*$")
+_NEGATION_ML_AFTER_RE = re.compile(r"^\S*\s*(வேண்டாம்|மாட்டோம்|மாட்டார்கள்|கூடாது)")
+_PRIZE_GREETING_RE = re.compile(r"(?i)^(congratulations|tahniah|வாழ்த்துகள்)$")
+# "This is the bank fraud team" or "我是警察" claims to be someone; a bare noun ("the police",
+# "our CEO", "customer support") doesn't.
+_SELF_ID_RE = re.compile(r"(?i)(\b(this is|i'?m|i am|we are|we'?re|calling (from|on behalf of)|on behalf of|here from|"
+                         r"(message|call|notice|alert) from)\b|我是|我们是|这里是|这是|\bsaya (dari|daripada)\b|\bkami (dari|daripada)\b|"
+                         r"நான்|நாங்கள்)[^.!?\n。！？]{0,25}$")
+# Flags that don't make a bare keyword suspicious on their own
+_NOT_CONTEXT = {"urgency", "style", "generic_greeting", "caller_id", "overseas_number"}
+BARE_WEIGHT = 0.1
+_NEAR = 40          # characters checked before or after a match for a negation or self-introduction
+
+
+def _asks(kind: str, text: str) -> bool:
+    """True if the text asks for a credential ("send us the OTP") or a payment ("pay in bitcoin"), not negated."""
+    english = _CRED_ASK_RE if kind == "credentials" else _PAY_ASK_RE
+    # Look only a few characters around each match: the negation patterns are anchored there,
+    # and slicing the whole text for every match would be quadratic on long input.
+    for m in english.finditer(text):
+        if not _NEGATION_EN_RE.search(text[max(0, m.start() - _NEAR):m.start()]):
+            return True
+    for m in _ASK_ML_RE[kind].finditer(text):
+        if (not _NEGATION_ML_BEFORE_RE.search(text[max(0, m.start() - _NEAR):m.start()])
+                and not _NEGATION_ML_AFTER_RE.search(text[m.end():m.end() + _NEAR])):
+            return True
+    return False
+
+
+def _is_bare(cat: str, reason: str, pat: str, ml_key: str | None, text: str) -> bool:
+    """True if a text-rule flag rests only on a bare keyword that needs other context to count."""
+    if cat == "credentials":
+        return not _asks("credentials", text)
+    if cat == "payment" and reason.startswith("Requests unusual payment"):
+        matches = [m.group(0) for m in re.finditer(pat, text, re.I)]
+        strong = [m for m in matches if not re.fullmatch(_PAY_TERMS, m, re.I)]
+        ml_strong = re.search(r"保证金|wang pendahuluan|yuran (pendahuluan|pemprosesan)", text, re.I)
+        return not (strong or ml_strong or _asks("payment", text))
+    if cat == "prize":
+        hits = [m.group(0) for m in re.finditer(pat, text, re.I)]
+        hits += [m.group(0) for m in re.finditer(ML_TEXT[ml_key], text, re.I)] if ml_key else []
+        return all(_PRIZE_GREETING_RE.match(h) for h in hits)
+    if cat == "impersonation" and reason.startswith("Claims to be an authority"):
+        matches = list(re.finditer(pat, text, re.I))
+        matches += list(re.finditer(ML_TEXT[ml_key], text, re.I)) if ml_key else []
+        return not any(re.match(r"(?i)(i'?m|i am|this is)\b", m.group(0))
+                       or _SELF_ID_RE.search(text[max(0, m.start() - _NEAR):m.start()]) for m in matches)
+    return False
+
+
+# Safety notices in genuine one-time-code and account messages ("Chase will never ask for
+# this code", "Do not share this OTP with anyone", "If you didn't request this...").
+_SAFETY_RE = re.compile(
+    rf"(?i)\bnever (ask|request|call|contact|message|text|sms|email)\w* (you )?(for |to (share|give|send|provide|disclose) )?[^.!?\n]{{0,30}}\b({_CRED_TERMS}|codes?|details)\b"
+    rf"|\b(do not|don'?t|never|not to) (share|disclose|give|tell|send|forward|reveal|show)\w* [^.!?\n]{{0,25}}\b({_CRED_TERMS}|codes?)\b"
+    rf"|\b(do not|don'?t|never) (share|disclose|give|tell|forward|reveal) (it|this|them) (with|to) (anyone|anybody|others|other people)\b"
+    rf"|\bif (you )?(didn'?t|did not|have not|haven'?t) (request|ask for|make|initiate|try)"
+    rf"|\bif this (wasn'?t|was not|is not|isn'?t) you\b"
+    rf"|({_CRED_ML}|此码)[^。!?！？]{{0,20}}(请勿|切勿|不要|勿)(将)?(其|它)?(告诉|透露|泄露|转发|分享|告知|提供)"
+    rf"|(请勿|切勿|不要|勿)(将)?[^，。]{{0,6}}({_CRED_ML})[^，。]{{0,6}}(告诉|透露|泄露|转发|分享|告知|提供)"
+    rf"|绝不会[^。]{{0,10}}(索取|要求|询问)|如非本人操作"
+    rf"|\bjangan (kongsi|beritahu|dedahkan|berikan|hantar)\w*[^.!?\n]{{0,30}}\b(kod|otp|kata laluan|pin)"
+    rf"|\b(kod|otp|kata laluan|pin)\b[^.!?\n]{{0,30}}\bjangan (kongsi|beritahu|dedahkan|berikan)"
+    rf"|\b(tidak|tak) akan (sekali-kali )?(meminta|bertanya)|\bjika anda tidak (meminta|membuat)"
+    rf"|(யாருடனும்|யாரிடமும்|எவருடனும்)\s*(\S+\s+)?(பகிர|சொல்ல|கொடுக்க)\S*\s*வேண்டாம்|ஒருபோதும் கேட்க மாட்டோம்")
+
+
+def _apply_safety_notice(flags: list[Flag], text: str, has_links: bool) -> list[Flag]:
+    """A safety notice with no link and no request for the code means the message is warning
+    you, not asking: drop the credential flag, and the "secrecy" flag that "Do not share"
+    would otherwise raise."""
+    notices = [m.group(0).lower() for m in _SAFETY_RE.finditer(text)]
+    if not notices or has_links or _asks("credentials", text):
+        return flags
+    return [f for f in flags if f.category != "credentials"
+            and not (f.category == "secrecy" and any(f.evidence.lower() in n for n in notices))]
+
+
+def _settle_bare_flags(flags: list[Flag], bare: set[int], has_links: bool) -> list[Flag]:
+    """Keep bare keywords at full weight when the message has a link or another scam signal.
+    Otherwise credential and payment words drop to a small weight, and lone prize or
+    authority words are removed."""
+    if has_links or any(id(f) not in bare and f.category not in _NOT_CONTEXT for f in flags):
+        bare.clear()
+        return flags
+    out = []
+    for f in flags:
+        if id(f) not in bare:
+            out.append(f)
+        elif f.category == "credentials":
+            out.append(_keep_bare(bare, Flag("credentials", BARE_WEIGHT, "Mentions passwords, codes or card details", f.evidence)))
+        elif f.category == "payment":
+            out.append(_keep_bare(bare, Flag("payment", BARE_WEIGHT, "Mentions gift cards, crypto or money transfers", f.evidence)))
+    bare.intersection_update(id(f) for f in out)
+    return out
+
+
+def _keep_bare(bare: set[int], flag: Flag) -> Flag:
+    bare.add(id(flag))
+    return flag
 
 
 def _has_topic(text: str, topic: str) -> bool:
@@ -691,11 +869,13 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
         full = f"{full}\n{variant}"     # let every text rule also read the un-glued, un-leeted version
     text_for_phones = _spaced(_spoken_links(_digit_runs(text)))
     flags: list[Flag] = []
+    bare: set[int] = set()      # flags that rest on a bare keyword (see _settle_bare_flags)
 
     # text patterns
     for cat, w, reason, pat in TEXT_RULES:
         m_en = re.search(pat, full, re.I)
-        m = m_en or (_ml_match(cat, full) if cat in ML_TEXT else None)
+        ml_key = _ml_key(cat, reason)
+        m = m_en or (_ml_match(ml_key, full) if ml_key else None)
         if m and reason.startswith("Promises guaranteed loan") and not _has_topic(full, "lending"):
             m = None                 # "no fee" / "no deposit" is normal wording outside loan ads
         if m and reason.startswith("Offers bonuses, rebates") and not _has_topic(full, "gambling"):
@@ -709,6 +889,8 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
                 hits = {x.group(0).lower() for x in re.finditer(pat, full, re.I)}
                 w = min(w + 0.15 * (len(hits) - 1), w + 0.3)
             flags.append(Flag(cat, w, reason, m.group(0)))
+            if _is_bare(cat, reason, pat, ml_key, full):
+                bare.add(id(flags[-1]))
 
     # too good to be true: Chinese / Malay / Tamil fallback, and unrealistic pay amounts
     if not any(f.category == "too_good" for f in flags):
@@ -739,7 +921,7 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
     # phone numbers in body ("call us at ...")
     body_phones = [m.group(1) for m in PHONE_RE.finditer(text_for_phones) if len(re.sub(r"\D", "", m.group(1))) >= 8]
     if body_phones and (re.search(r"\b(call|text|whatsapp|contact|dial)\b", full, re.I) or re.search(CALLBACK_WORDS_ML, full, re.I)) and any(
-            f.category in {"threat", "urgency", "credentials", "impersonation"} for f in flags):
+            f.category in {"threat", "urgency", "credentials", "impersonation"} and id(f) not in bare for f in flags):
         flags.append(Flag("callback", 0.25, "Urges you to call/text a number in an alarming message", body_phones[0]))
 
     # numbers in the message body or inside wa.me / wasap.my links
@@ -836,6 +1018,9 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
         flags.append(Flag("unverified_business", 0.25,
                           "Offers a service but only gives a personal WhatsApp or phone contact, with no company name, licence or website",
                           _ev(chat_cue) if chat_cue else body_phones[0]))
+
+    flags = _apply_safety_notice(flags, full, bool(urls))
+    flags = _settle_bare_flags(flags, bare, bool(urls))
 
     score = round(combine([f.weight for f in flags]) * 100)
     label = tier = tier_for(score)

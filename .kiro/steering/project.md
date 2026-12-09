@@ -45,29 +45,21 @@ SureOrNot is a hackathon prototype, tuned for Singapore. You paste an SMS, chat 
 
 ## Known issues, in priority order
 
-1. **False positives** (tests marked `xfail` in `tests/test_detector.py` and `tests/test_checks.py`; scores below are on current `main`).
-   - **Brand substrings in link hosts** (`analyze_url`, 0.6). The brand check strips dots and hyphens from the whole host and looks for each brand as a substring, so `groups.google.com` and `groups.io` match "ups", `pineapple.com` matches "apple", and `firstbank.com` and `virsa.com` match "irs". A real brand domain only skips its own brand, so `groups.google.com` is still checked against "ups".
-   - **Brand substrings in email display names** (`analyze_email_sender`, 0.55). `b in display` is a plain substring test, so "Support Groups <help@gmail.com>" claims to be UPS and "Mary Pineapple <mary@outlook.com>" claims to be Apple. Not yet covered by an `xfail` test.
-   - **Multilingual patterns fire once per rule instead of once per category** (`analyze`, `_ml_match`). `ML_TEXT` is keyed by category, but `TEXT_RULES` has two `payment` rules. When the English pattern of the 0.65 "Demands payment to unlock…" rule doesn't match, its fallback is the whole multilingual `payment` pattern, which includes the bare word "bitcoin". So "Did you read that article about bitcoin prices?" gets both payment flags (0.65 and 0.5) and scores 82, `likely_scam`. Not yet covered by its own test (the `bitcoin_chat` `xfail` case hits it).
-   - **Bare keywords with no request.** "password" (45, `caution`), "verification code", "government" plus "Congratulations" (52, `suspicious`), "urgent" plus "CEO" (36, `caution`) score even when nothing is asked for.
-   - **Safety wording is not used.** A genuine bank code text that says "Chase will never ask for this code" scores 59, `suspicious` (credentials 0.45, plus callback 0.25 because credentials counts as an alarming flag).
-2. **Misses.** Each text rule counts only its first match, which under-scores prize scams (`prize_undercounted`). ("Account is locked" is now detected.)
-3. **Test coverage gap.** About 77% of `app/`. Largest gaps: `check_audio.py`, `install_audio.py`, `purge_samples.py` (untested), `i18n.py` (about 40%), and newer branches in `detector.py`, `db.py`, `privacy.py`, `transcribe.py` and `main.py`. Close it in its own PR.
+1. **False positives.** The causes listed in earlier versions of this file are fixed (see "Detection rules for single words and brands" below). Remaining:
+   - A brand at the start of an unrelated domain is still flagged (`apple-farm.com`, `chasebank.com`); see "Open decisions".
+   - "Send the code" counts as a credential request even when it means source code, because the original `credentials` rule matches "(send|share|…) the code".
+2. **Misses.** Each text rule counts only its first match, which under-scores prize scams (`prize_undercounted`). ("Account is locked" is now detected.) Some scams scored higher only because a multilingual payment pattern used to count twice; with that fixed, "Deposit cash at the bitcoin ATM to protect your savings" scores 50 (`suspicious`), not 82, and "Pay $50 to unlock your account" scores 65 in English and Chinese alike.
+3. **Test coverage gap.** About 80% of `app/`. Largest gaps: `check_audio.py`, `install_audio.py`, `purge_samples.py` (untested), `i18n.py` (about 60%), and newer branches in `detector.py`, `db.py`, `privacy.py`, `transcribe.py` and `main.py`. Close it in its own PR.
 
-The proposed fix for item 1. Each bullet group can be its own PR, in this order, with its `xfail` cases moved to the regular lists as they start passing:
+## Detection rules for single words and brands
 
-1. **Brand matching** (`analyze_url`, `analyze_email_sender`).
-   - Split the host into tokens on `.`, `-` and `_`, as `gov_lookalike()` already does.
-   - Match a brand only as a whole token, as the start of a token (`paypal-secure`, `applesupport`), or after leetspeak substitution (`paypa1`). Short brands (four letters or fewer: `ups`, `usps`, `irs`, `dhl`) match only as whole tokens.
-   - Skip all brand checks when the registrable domain belongs to any listed brand, not only the brand being tested.
-   - In email display names, match brands as whole words (`\b{brand}\b`), as the body check already does.
-   - Keep the existing one-edit misspelling check for brands of five or more letters.
-2. **Multilingual fallback once per category** (`analyze`). Apply `_ml_match(cat, …)` to only one rule per category (the first, lowest-weight one), or split `ML_TEXT["payment"]` into an "unlock fee" pattern and an "unusual payment method" pattern that map to the matching English rules. Add a test that a bare "bitcoin" adds at most one payment flag.
-3. **Request context for credentials and payment terms** (`TEXT_RULES`). The credentials rule already has a "(tell|give|read|share|send|provide|confirm) me…" alternative; make that the full-weight (0.45) match, and give a bare mention of a credential or payment term a small weight (around 0.1). Do the same for the multilingual patterns where the request verbs are known.
-4. **Safety wording lowers the risk.** Phrases such as "will never ask for this code", "do not share this code", "if you didn't request this" remove the bare-credential flag (or cut it to near zero), as long as there is no request for the code and no link. A safety notice alone must not make the callback rule fire.
-5. **Lone authority or prize words** (`impersonation`, `prize`). "government", "CEO" and "Congratulations" count only with another scam signal (a link, a phone number to call, a request, a payment term); on their own they add nothing.
+These keep false positives down. Keep them when changing the detector, and check every change against the scam and legitimate lists in `tests/test_detector.py`, the URL lists in `tests/test_checks.py` and `app/samples.py`, so a fix for one doesn't create misses elsewhere.
 
-Check each change against the scam samples in `tests/test_detector.py` and `app/samples.py`, so fixing false positives doesn't create misses.
+- **Brands are matched as words** (`_brand_in`, used for link hosts and email display names). Names are split on anything that isn't a letter or digit, and leetspeak is read as letters. Brands of four letters or fewer (`SHORT_BRAND`) match only a whole word; five-letter brands also at the start of a word; brands of six or more (`LONG_BRAND`) anywhere, including across separators (`pay-pal`). A domain in any brand's list (`BRAND_DOMAINS`) skips all brand checks. The one-edit misspelling check for brands of five or more letters is unchanged.
+- **Each multilingual pattern feeds one English rule** (`ML_RULE_KEYS`). Categories with several rules have separate `ML_TEXT` keys (`payment_unlock`, `call_script_remote`); the ransom rule has none, because the 0.7 hostage rule's fallback covers it. A new rule in an existing category must get its own key or `None`, or one word will be counted once per rule.
+- **Bare keywords need context** (`_is_bare`, `_settle_bare_flags`). A credential, unusual-payment, prize-greeting ("Congratulations", "Tahniah", "வாழ்த்துகள்") or authority word is "bare" unless the text asks for it (`_asks`: a request verb near the term, not negated; Chinese and Malay verbs before the noun, Tamil after) or, for authority words, a self-introduction comes just before it ("this is", "I'm calling from", "我是", "saya dari", "நான்"). Bare flags keep full weight if the message has a link or any other flag outside `_NOT_CONTEXT` (urgency, style, generic greeting, caller ID, overseas number). Otherwise bare credential and payment flags drop to `BARE_WEIGHT` (0.1) with a "Mentions …" reason, and bare prize and authority flags are removed. Bare flags never trigger the callback rule.
+- **Safety notices** (`_SAFETY_RE`, `_apply_safety_notice`): "will never ask for this code", "do not share this OTP", "if you didn't request this" and their Chinese, Malay and Tamil equivalents remove the credential flag and any "secrecy" flag inside the notice, unless the message has a link or asks for the code.
+- Negation and self-introduction checks look only `_NEAR` (40) characters around each match. Don't slice the whole text before a match: that made 20,000-character inputs take about 2 seconds.
 
 ## Engine architecture (decided)
 
@@ -90,7 +82,7 @@ Remaining PRs, one concern each:
 
 1. Real hosted-LLM backend plugged into `engine.AI_BACKEND`, with the API key from an environment variable (never committed).
 2. UI: show the engine used, and update the privacy notice. The current notice says analysed messages are "saved anonymously"; with the AI engine on, it must also say that text is sent to the LLM provider.
-3. Rule fixes (known issues 1 and 2). Can run in parallel with the others.
+3. Rule fixes for misses (known issue 2). The false-positive fixes are done (one PR, one commit per fix).
 4. Test coverage (known issue 3).
 
 ## On hold
