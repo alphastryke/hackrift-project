@@ -87,17 +87,22 @@ Use the language selector at the top right. It translates the whole page and the
 
 ## Deploy (public link)
 
-The app runs as a free [Hugging Face Space](https://huggingface.co/docs/hub/spaces-sdks-docker) from the `Dockerfile` (Python 3.12, speech model `base` downloaded at build time, port 7860). The config is the block at the top of this README.
+### Render (free)
 
-One-time setup:
-1. On Hugging Face, create a Space: **New Space**, SDK **Docker**, template **Blank**, hardware **CPU basic (free)**.
-2. Create an access token with **write** permission (Settings > Access Tokens).
-3. In this GitHub repository, open Settings > Secrets and variables > Actions, and add the secret `HF_TOKEN` (the token) and the variable `HF_SPACE` (the Space id, for example `your-name/sureornot`).
-4. In the Space settings, add a secret `SUREORNOT_SALT` with a long random value, so sender hashes stay the same across restarts.
+`render.yaml` deploys the app as a free Render web service in the Singapore region (Python 3.13, 512 MB RAM, 0.1 CPU). The app uses about 75 MB.
 
-After that, `.github/workflows/deploy-space.yml` copies `main` to the Space on every push (or run it by hand from the Actions tab). The link is `https://<owner>-<space>.hf.space`.
+1. Sign up at [render.com](https://render.com) with your GitHub account (no credit card needed for the free plan).
+2. Click **New** > **Blueprint**, give Render access to this repository, select it, and click **Apply**. Render reads `render.yaml`, generates the `SUREORNOT_SALT` secret and builds the app.
+3. The link is shown on the service page, for example `https://sureornot.onrender.com`. Every push to `main` redeploys it.
 
-Notes: the free Space sleeps after a period without visitors and takes a moment to wake up. Its disk is wiped on restart, so the anonymous database starts empty each time. Live listening in the browser needs HTTPS, which the Space provides.
+On the free plan:
+- Server-side speech-to-text is not installed (not enough memory or CPU for Whisper). Recording upload and "Transcribe on this server" are hidden; **Listen to call** still works through the browser's speech service (Chrome or Edge).
+- The service sleeps after 15 minutes without visitors; the first visit after that takes about a minute.
+- The disk is wiped on restart, so the anonymous database starts empty each time.
+
+### Hugging Face Space (paid plan)
+
+Hugging Face now requires a paid plan (PRO) for Docker Spaces. With one, the `Dockerfile` runs the full app including speech-to-text: create a Docker Space, then add the GitHub secret `HF_TOKEN` and variable `HF_SPACE` (for example `your-name/sureornot`), and `.github/workflows/deploy-space.yml` copies `main` to the Space on every push. Add a Space secret `SUREORNOT_SALT` with a long random value.
 
 ## Data storage (anonymous, write-only)
 

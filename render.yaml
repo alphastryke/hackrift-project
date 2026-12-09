@@ -1,0 +1,18 @@
+# Render Blueprint: SureOrNot as a free web service (https://render.com/docs/blueprint-spec).
+# The free plan has 512 MB RAM and 0.1 CPU, so server-side speech-to-text (faster-whisper) is not installed:
+# message analysis and live listening through the browser's speech service work; recording upload and
+# "Transcribe on this server" show their "not installed" message. Use the Dockerfile on a bigger host for those.
+services:
+  - type: web
+    name: sureornot
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --no-access-log
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.13            # newest version CI tests; Render's default would be 3.14
+      - key: SUREORNOT_SALT
+        generateValue: true       # random secret, so sender hashes survive restarts
