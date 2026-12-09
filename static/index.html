@@ -39,6 +39,7 @@
   .tiers { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-top:10px; }
   .tier { font-size:11px; padding:3px 8px; border-radius:99px; border:1px solid #334155; color:var(--muted); text-transform:capitalize; }
   .tier b { font-weight:600; } .tier.on { border-color:var(--tc); color:var(--text); background:#0f172a; box-shadow:0 0 0 1px var(--tc); }
+  input[type=checkbox] { width:auto; margin-right:6px; vertical-align:middle; } label.check { display:flex; align-items:center; margin-top:12px; }
   #status { font-size:13px; color:var(--muted); margin-top:8px; min-height:18px; }
   ul { padding-left:20px; } .empty { color:var(--muted); }
   mark { background:#7f1d1d; color:#fff; border-radius:3px; padding:0 2px; }
@@ -65,6 +66,7 @@
       <input id="subject">
       <label data-i18n="message"></label>
       <textarea id="text" data-i18n-ph="message_ph"></textarea>
+      <label class="check"><input type="checkbox" id="serverMode"> <span data-i18n="server_mode"></span></label>
       <div class="row">
         <button id="listen" type="button"></button>
         <label class="btn" for="audio" data-i18n="upload"></label>
@@ -114,6 +116,12 @@ const I18N = {
   "listening": "Listening... the risk score updates every few seconds.",
   "stopped": "Stopped listening.",
   "need_chrome": "Live listening needs Chrome or Edge. You can still upload a recording.",
+  "server_mode": "Transcribe on this server (private, doesn't use the browser's online speech service)",
+  "server_listening": "Listening (on this server)... text appears every few seconds.",
+  "network_fallback": "The browser's online speech service can't be reached (network error). Switching to transcription on this server...",
+  "network_no_audio": "The browser's online speech service can't be reached (network error). Use Chrome or Edge with a working internet connection, or set up on-server transcription by running:",
+  "audio_unavailable": "On-server transcription is not installed.",
+  "segment_error": "Could not transcribe a segment",
   "mic_denied": "Microphone permission denied.",
   "speech_error": "Speech error",
   "l_harmful": "ILLEGAL / HARMFUL CONTENT",
@@ -209,6 +217,12 @@ const I18N = {
   "listening": "正在监听……风险评分每隔几秒更新一次。",
   "stopped": "已停止监听。",
   "need_chrome": "实时监听需要使用 Chrome 或 Edge 浏览器。你仍可上传录音。",
+  "server_mode": "在本服务器上转写（更私密，不使用浏览器的在线语音服务）",
+  "server_listening": "正在监听（在本服务器上转写）……文字每隔几秒出现一次。",
+  "network_fallback": "无法连接浏览器的在线语音服务（网络错误）。正在改用本服务器转写……",
+  "network_no_audio": "无法连接浏览器的在线语音服务（网络错误）。请使用网络正常的 Chrome 或 Edge，或运行以下命令设置本服务器转写：",
+  "audio_unavailable": "尚未安装本服务器转写功能。",
+  "segment_error": "有一段无法转写",
   "mic_denied": "麦克风权限被拒绝。",
   "speech_error": "语音识别错误",
   "l_harmful": "非法／有害内容",
@@ -304,6 +318,12 @@ const I18N = {
   "listening": "Sedang mendengar... skor risiko dikemas kini setiap beberapa saat.",
   "stopped": "Berhenti mendengar.",
   "need_chrome": "Pendengaran langsung memerlukan Chrome atau Edge. Anda masih boleh memuat naik rakaman.",
+  "server_mode": "Salin pertuturan di pelayan ini (peribadi; tidak menggunakan perkhidmatan pertuturan dalam talian pelayar)",
+  "server_listening": "Sedang mendengar (di pelayan ini)... teks muncul setiap beberapa saat.",
+  "network_fallback": "Perkhidmatan pertuturan dalam talian pelayar tidak dapat dicapai (ralat rangkaian). Beralih ke penyalinan di pelayan ini...",
+  "network_no_audio": "Perkhidmatan pertuturan dalam talian pelayar tidak dapat dicapai (ralat rangkaian). Gunakan Chrome atau Edge dengan sambungan internet yang berfungsi, atau sediakan penyalinan di pelayan dengan menjalankan:",
+  "audio_unavailable": "Penyalinan di pelayan belum dipasang.",
+  "segment_error": "Tidak dapat menyalin satu segmen",
   "mic_denied": "Kebenaran mikrofon ditolak.",
   "speech_error": "Ralat pertuturan",
   "l_harmful": "KANDUNGAN HARAM / MEMBAHAYAKAN",
@@ -399,6 +419,12 @@ const I18N = {
   "listening": "கேட்கிறது... ஆபத்து மதிப்பெண் சில விநாடிகளுக்கு ஒருமுறை புதுப்பிக்கப்படும்.",
   "stopped": "கேட்பது நிறுத்தப்பட்டது.",
   "need_chrome": "நேரடிக் கேட்புக்கு Chrome அல்லது Edge தேவை. நீங்கள் பதிவைப் பதிவேற்றலாம்.",
+  "server_mode": "இந்த சர்வரிலேயே எழுத்தாக்கம் (தனிப்பட்டது; உலாவியின் ஆன்லைன் பேச்சு சேவையைப் பயன்படுத்தாது)",
+  "server_listening": "கேட்கிறது (இந்த சர்வரில்)... சில விநாடிகளுக்கு ஒருமுறை உரை தோன்றும்.",
+  "network_fallback": "உலாவியின் ஆன்லைன் பேச்சு சேவையை அடைய முடியவில்லை (பிணையப் பிழை). இந்த சர்வரில் எழுத்தாக்கத்திற்கு மாறுகிறது...",
+  "network_no_audio": "உலாவியின் ஆன்லைன் பேச்சு சேவையை அடைய முடியவில்லை (பிணையப் பிழை). இணைய இணைப்புள்ள Chrome அல்லது Edge-ஐப் பயன்படுத்தவும், அல்லது சர்வரில் எழுத்தாக்கத்தை அமைக்க இதை இயக்கவும்:",
+  "audio_unavailable": "சர்வரில் எழுத்தாக்கம் நிறுவப்படவில்லை.",
+  "segment_error": "ஒரு பகுதியை எழுத்தாக்க முடியவில்லை",
   "mic_denied": "மைக்ரோஃபோன் அனுமதி மறுக்கப்பட்டது.",
   "speech_error": "பேச்சு பிழை",
   "l_harmful": "சட்டவிரோத / தீங்கான உள்ளடக்கம்",
@@ -556,26 +582,85 @@ $('audio').onchange = async () => {
   $('audio').value = ''; $('go').disabled = false;
 };
 
-// ---- live listening (browser speech recognition) ----
+// ---- live listening ----
+// Two modes: the browser's own speech service (Chrome/Edge, sends audio to an online service),
+// or private transcription on this server (records short segments, no online speech service).
+// If the browser service fails with a "network" error, the page switches to the server automatically.
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let rec = null, listening = false, finalText = '', timer = null;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const SEGMENT_MS = 6000;
+let rec = null, listening = false, finalText = '', timer = null, fallingBack = false;
+let mediaStream = null, segRec = null, serverActive = false, inflight = 0, audioInfo = null;
+
+async function getAudioInfo() {
+  if (audioInfo) return audioInfo;
+  try { audioInfo = await (await fetch('/api/audio-status')).json(); } catch (e) { audioInfo = { available: false, hint: '' }; }
+  return audioInfo;
+}
 async function liveAnalyze(extra) {
-  const body = currentBody(); body.text = (finalText + (extra||'')).trim(); if (!body.text) return;
+  const body = currentBody(); body.text = (finalText + (extra || '')).trim(); if (!body.text) return;
   body.channel = 'call'; lastReq = body;
-  try { render(await postAnalyze(body, false), body.text); } catch(e) {}   // saved once, when listening stops
+  try { render(await postAnalyze(body, false), body.text); } catch (e) {}   // saved once, when listening stops
 }
-function stopListening() {
-  listening = false; if (rec) rec.stop();
+function listenUi(on) {
+  $('listen').classList.toggle('live', on); $('listen').textContent = on ? t('stop') : t('listen');
+}
+function stopBrowserRecognition() {
+  clearInterval(timer);
+  if (rec) { rec.onend = null; rec.onerror = null; try { rec.stop(); } catch (e) {} }
+}
+async function stopListening() {
+  const wasServer = serverActive;
+  listening = false; stopBrowserRecognition();
+  if (wasServer) {
+    serverActive = false;
+    const cur = segRec;
+    if (cur && cur.state === 'recording') await new Promise(res => { cur.addEventListener('stop', () => res(), { once: true }); cur.stop(); });
+    while (inflight > 0) await sleep(150);                       // let the last segment finish transcribing
+    if (mediaStream) { mediaStream.getTracks().forEach(tr => tr.stop()); mediaStream = null; }
+  }
+  listenUi(false); setStatusKey('stopped');
   const finalBody = currentBody(); finalBody.channel = 'call'; finalBody.text = $('text').value;
-  if (finalBody.text.trim()) postAnalyze(finalBody, true, {source:'live_listen'}).catch(() => {});
-  $('listen').classList.remove('live'); $('listen').textContent = t('listen');
-  clearInterval(timer); setStatusKey('stopped');
+  if (finalBody.text.trim()) postAnalyze(finalBody, true, { source: 'live_listen' }).catch(() => {});
 }
-$('listen').onclick = () => {
-  if (listening) return stopListening();
-  if (!SR) { setStatusKey('need_chrome'); return; }
+
+// -- private mode: record short segments and transcribe them on this server
+function recordSegment() {
+  if (!serverActive || !mediaStream) return;
+  const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
+  const r = new MediaRecorder(mediaStream, mime ? { mimeType: mime } : undefined);
+  const chunks = [];
+  r.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  r.onstop = async () => {
+    inflight++;
+    try {
+      if (serverActive) recordSegment();                          // start the next segment straight away
+      const type = r.mimeType || mime || 'audio/webm';
+      const blob = new Blob(chunks, { type });
+      if (blob.size < 1500) return;                               // too short to contain speech
+      const fd = new FormData();
+      fd.append('file', blob, 'segment' + (type.includes('mp4') ? '.mp4' : '.webm'));
+      const resp = await fetch('/api/transcribe', { method: 'POST', body: fd });
+      const d = await resp.json();
+      if (!resp.ok) throw new Error(d.detail || ('Server error ' + resp.status));
+      if (d.text) { finalText += d.text + ' '; $('text').value = finalText; await liveAnalyze(''); }
+    } catch (e) { setStatusRaw(t('segment_error') + ': ' + e.message); }
+    finally { inflight--; }
+  };
+  segRec = r; r.start();
+  setTimeout(() => { if (r.state === 'recording') r.stop(); }, SEGMENT_MS);
+}
+async function startServerListening() {
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) || !window.MediaRecorder) { setStatusKey('need_chrome'); listenUi(false); return; }
+  try { mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (e) { setStatusKey('mic_denied'); listenUi(false); return; }
+  serverActive = true; listening = true; listenUi(true);
+  setStatusKey('server_listening'); recordSegment();
+}
+
+// -- browser mode
+function startBrowserListening() {
   rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = SPEECH_LANG[LANG] || 'en-SG';
-  finalText = $('text').value ? $('text').value + ' ' : '';
   let interim = '';
   rec.onresult = ev => {
     interim = '';
@@ -585,12 +670,37 @@ $('listen').onclick = () => {
     }
     $('text').value = finalText + interim;
   };
-  rec.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { stopListening(); setStatusKey('mic_denied'); } else setStatusRaw(t('speech_error') + ': ' + ev.error); };
-  rec.onend = () => { if (listening) { try { rec.start(); } catch(e) {} } };   // keep going through pauses
-  rec.start(); listening = true;
-  $('listen').classList.add('live'); $('listen').textContent = t('stop');
+  rec.onerror = async ev => {
+    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { await stopListening(); setStatusKey('mic_denied'); }
+    else if (ev.error === 'network') await fallBackToServer();
+    else if (ev.error !== 'no-speech' && ev.error !== 'aborted') setStatusRaw(t('speech_error') + ': ' + ev.error);
+  };
+  rec.onend = () => { if (listening && !serverActive) { try { rec.start(); } catch (e) {} } };   // keep going through pauses
+  rec.start(); listening = true; listenUi(true);
   setStatusKey('listening');
   timer = setInterval(() => liveAnalyze(interim), 3000);
+}
+async function fallBackToServer() {
+  if (fallingBack) return; fallingBack = true;
+  stopBrowserRecognition(); listening = false;
+  const info = await getAudioInfo();
+  if (info.available) { setStatusKey('network_fallback'); await startServerListening(); }
+  else { listenUi(false); setStatusRaw(t('network_no_audio') + ' python -m app.install_audio'); }
+  fallingBack = false;
+}
+
+$('serverMode').checked = localStorage.getItem('serverMode') === '1';
+$('serverMode').onchange = () => localStorage.setItem('serverMode', $('serverMode').checked ? '1' : '0');
+$('listen').onclick = async () => {
+  if (listening) return stopListening();
+  finalText = $('text').value ? $('text').value + ' ' : '';
+  if ($('serverMode').checked || !SR) {
+    const info = await getAudioInfo();
+    if (info.available) return startServerListening();
+    if (!SR) { setStatusRaw(t('need_chrome') + ' ' + (info.hint || '')); return; }
+    setStatusRaw(t('audio_unavailable') + ' ' + (info.hint || ''));   // fall through to the browser service
+  }
+  startBrowserListening();
 };
 $('go').onclick = analyze;
 

@@ -56,14 +56,8 @@ def samples():
     return SAMPLES
 
 
-@app.post("/api/analyze-audio")
-async def analyze_audio(
-    file: UploadFile = File(...),
-    sender: str = Form("", max_length=320),
-    channel: str = Form("call"),
-    lang: str = Form("en"),
-):
-    """Transcribe an uploaded recording, then run the normal detector on the transcript."""
+async def _read_audio(file: UploadFile) -> tuple[bytes, str]:
+    """Validate an upload and return its bytes and extension."""
     suffix = Path(file.filename or "").suffix.lower()
     if suffix not in AUDIO_SUFFIXES:
         raise HTTPException(415, f"Unsupported file type '{suffix}'. Use one of: {', '.join(sorted(AUDIO_SUFFIXES))}")
@@ -72,12 +66,42 @@ async def analyze_audio(
         raise HTTPException(413, "Audio file too large (max 25 MB).")
     if not data:
         raise HTTPException(400, "Empty file.")
+    return data, suffix
+
+
+async def _transcribe_upload(data: bytes, suffix: str) -> str:
     try:
-        text = await run_in_threadpool(transcribe.transcribe_bytes, data, suffix)
+        return await run_in_threadpool(transcribe.transcribe_bytes, data, suffix)
     except transcribe.TranscriptionUnavailable as e:
         raise HTTPException(503, str(e))
     except Exception:
-        raise HTTPException(422, "Could not read this audio file. Try WAV or MP3.")
+        raise HTTPException(422, "Could not read this audio. Try WAV or MP3.")
+
+
+@app.get("/api/audio-status")
+def audio_status():
+    """Tells the page whether server-side speech-to-text is installed."""
+    return {"available": transcribe.is_available(), "vad": transcribe.vad_available(),
+            "hint": None if transcribe.is_available() else transcribe.INSTALL_HINT}
+
+
+@app.post("/api/transcribe")
+async def transcribe_only(file: UploadFile = File(...)):
+    """Transcribe a short audio segment (live listening on the server). Nothing is analysed or stored here."""
+    data, suffix = await _read_audio(file)
+    return {"text": await _transcribe_upload(data, suffix)}
+
+
+@app.post("/api/analyze-audio")
+async def analyze_audio(
+    file: UploadFile = File(...),
+    sender: str = Form("", max_length=320),
+    channel: str = Form("call"),
+    lang: str = Form("en"),
+):
+    """Transcribe an uploaded recording, then run the normal detector on the transcript."""
+    data, suffix = await _read_audio(file)
+    text = await _transcribe_upload(data, suffix)
     if not text:
         raise HTTPException(422, "No speech detected in the recording.")
     if channel not in {"message", "sms", "email", "call"}:

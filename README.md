@@ -12,7 +12,7 @@ uvicorn app.main:app --reload --no-access-log
 
 Open http://localhost:8000.
 
-**Optional, for uploading recordings:** `pip install -r requirements-audio.txt`. This needs Python 3.9-3.13. On newer Python versions (for example 3.15) the speech package `onnxruntime` can't be installed, so create the venv with an older Python (`py -3.12 -m venv .venv` on Windows). The rest of the app, including live listening, works without it. The first audio upload downloads a small Whisper speech model (about 75 MB for the default `base`; set `WHISPER_MODEL=tiny` for faster, less accurate transcription). API docs are at http://localhost:8000/docs.
+**Optional, for recordings and private listening:** run `python -m app.install_audio` (works on every Python version, including 3.15). Do not run `pip install faster-whisper` directly on very new Python versions: it needs `onnxruntime`, which has no build there, and pip stops with a dependency conflict. The installer skips that package (it only powers an optional silence filter). The rest of the app works without this step.
 
 ## API
 
@@ -26,8 +26,11 @@ Open http://localhost:8000.
 
 ## Voice features
 
-- **Listen to call:** click the button, allow the microphone, and put the phone call on speakerphone. The browser transcribes speech live and the score refreshes every 3 seconds. Needs Chrome or Edge; Chrome sends the audio to Google for recognition. A web app can't tap call audio directly, because iOS and Android block that.
-- **Upload recording:** upload WAV, MP3, M4A, OGG, FLAC, AMR and similar files (25 MB max). The server transcribes them locally with faster-whisper and runs the same detector. `POST /api/analyze-audio` (multipart: `file`, optional `sender`).
+- **Listen to call:** click the button, allow the microphone, and put the phone call on speakerphone. The score refreshes every few seconds. There are two ways it can transcribe:
+  - **Browser mode** (default, Chrome or Edge): uses the browser's online speech service, so audio goes to the browser vendor.
+  - **Private server mode** (tick "Transcribe on this server"): records 6-second segments and transcribes them on this machine with Whisper, so no online speech service is used. It needs `python -m app.install_audio`.
+  - If browser mode fails with **"Speech error: network"** (the speech service can't be reached), the page switches to server mode automatically when it is installed. Common causes of the network error: no internet or a firewall/VPN/school network blocking it, or a browser without Google's speech service (Brave, Chromium builds, Firefox). Chrome or Edge on a normal connection works.
+- **Upload recording:** upload WAV, MP3, M4A, OGG, FLAC, AMR and similar files (25 MB max). The server transcribes them locally with faster-whisper (`/api/analyze-audio`; short live segments use `/api/transcribe`, which analyses and stores nothing) and runs the same detector. `POST /api/analyze-audio` (multipart: `file`, optional `sender`).
 
 ## Languages (English, 中文, Bahasa Melayu, தமிழ்)
 
