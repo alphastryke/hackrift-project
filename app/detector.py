@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass, asdict
 from urllib.parse import urlparse
 
-DETECTOR_VERSION = "rules-3.1"
+DETECTOR_VERSION = "rules-4.0"
 
 # Four risk tiers: (minimum score, label). Spam and harmful are content classes that can
 # override the tier name (see analyze()), but the score always maps to a tier.
@@ -83,6 +83,8 @@ TEXT_RULES = [
      r"(?<!\w)(work (from home|online) .{0,60}(earn|income|pay|commission|salary|\$)|no experience (needed|required)|easy money|high[- ]paying|(daily|weekly) (income|pay|salary|payout)|(just|only) \d+ ?(mins?|minutes|hours?) (a|per|each) day|(click|like|rate|review|task)s? (and|&|to) earn|pay (you )?(per|for each) (like|click|task|review))(?!\w)"),
     ("too_good", 0.35, "Promises guaranteed or impossible investment returns",
      r"(?<!\w)(guaranteed (returns?|profits?|income|payouts?)|\d{1,3}(\.\d+)?% (daily|weekly|monthly|per (day|week|month)|a (day|week|month)) (returns?|profits?|interest|roi)|returns? of \d{2,}% (daily|weekly|monthly|per|in)|double your (money|investment)|risk[- ]free (investment|returns?|profits?|income)|no risk (investment|of loss)|100% (safe|profit|guarantee(d)?|win)|get rich|financial freedom|passive income|insider (tips?|info)|(profit|returns?) (in|within) \d+ ?(hours?|days?)|investment opportunity|(crypto|forex) (signals?|doubling|robot|bot)|trading (bot|signals?))(?!\w)"),
+    ("too_good", 0.25, "Offers bonuses, rebates or no-deposit deals typical of illegal gambling sites",
+     r"(?<!\w)(no (need )?deposit|free credits?|welcome bonus|sign[- ]?up bonus|bonus credits?|rebates?( of)? ?\d|\d+%?-\d+% rebate|rebate \d+%?-?\d*%?|(weekly|daily|monthly) settlement|settlement (on|every)|(mon|tue|wed|thu|fri|sat|sun)\w*\s*(&|and)\s*\w+\s+settlement|top[- ]?up credits?|credit(s)? (top[- ]?up|account)|agent (account|link)|downline)(?!\w)"),
     ("too_good", 0.3, "Promises guaranteed loan approval with no fees or checks",
      r"(?<!\w)(no deposit|no (upfront|advance|admin|processing) fees?|no fees?|no (credit )?checks?|no documents? (needed|required)|no guarantor|(100%|guaranteed|instant|fast|quick|easy) approval|approval (in|within) \d+ ?(mins?|minutes|hours?|hrs?)|approved (in|within) \d+ ?(mins?|minutes|hours?)|bank (not|didn'?t|doesn'?t|won'?t|rejected?) approv(e|ed)|rejected by (the )?bank|(only|from|as low as|just) (interest )?rate ?\d|(interest|rates?) (from|as low as|only) ?\d)(?!\w)"),
     ("call_script", 0.3, "Typical scam-call phrasing",
@@ -98,9 +100,9 @@ TEXT_RULES = [
 # (topic, weight, regex)
 TOPIC_RULES = [
     ("gambling", 0.2,
-     r"\b(casino|live casino|sports ?book|betting (tips?|sites?|odds|agent|account)|online bet(s|ting)?|place (a|your) bets?|gambl(e|ing|er)s?|slot machines?|slots?|poker|roulette|blackjack|baccarat|bookmaker|bookie|wager(s|ing)?|parlays?|fixed matches|sure (bets?|wins?)|bet365|1xbet|horse rac(e|ing)|racing account|4d|toto|togel|live dealer)\b|(?-i:\b[A-Z]{2,}(?: [A-Z]{2,})* BET\b)"),
+     r"\b(casino|live casino|sports ?book|betting (tips?|sites?|odds|agent|account)|online bet(s|ting)?|place (a|your) bets?|gambl(e|ing|er)s?|slot machines?|slots?|poker|roulette|blackjack|baccarat|bookmaker|bookie|wager(s|ing)?|parlays?|fixed matches|sure (bets?|wins?)|bet365|1xbet|horse rac(e|ing)|racing account|4d|toto|togel|live dealer|soccer (bet|odds|live)|slot game|slot games|sports ?betting)\b|(?-i:\b[A-Z]{2,}(?: [A-Z]{2,})* BET\b)"),
     ("lending", 0.2,
-     r"\b(payday loans?|instant loans?|quick loans?|easy loans?|bad credit loans?|loan sharks?|no credit check|guaranteed (loan )?approval|pre-?approved (loan|credit)|cash advance|money ?lenders?|advance fee|processing fee (for|to) (your )?loan|loan (without|no) (collateral|documents?)|need (quick |fast |extra |urgent )?cash|(fast|quick|instant|easy|urgent) cash|cash (service|loans?|advance)|loans? (service|offer)|money ?lenders?|licen[sc]e(d)? ?lenders?|approval (in|within) \\d+ ?(mins?|minutes|hours?)|bank (not|didn'?t|doesn'?t) approv(e|ed)|\\d+k ?[-–] ?\\d+k ?(sgd|\\$)?|\\d[\\d,]*\\s*[x×]\\s*\\d{1,3}\\s*(mths?|mos?|months?)|loans? up to \$?\d[\d,]*|(business|personal|fast|instant|quick|easy|cash|urgent) loans?)\b"),
+     r"\b(payday loans?|instant loans?|quick loans?|easy loans?|bad credit loans?|loan sharks?|no credit check|guaranteed (loan )?approval|pre-?approved (loan|credit)|cash advance|money ?lenders?|instal+ments? (plan|scheme)|advance fee|processing fee (for|to) (your )?loan|loan (without|no) (collateral|documents?)|need (quick |fast |extra |urgent )?cash|(fast|quick|instant|easy|urgent) cash|cash (service|loans?|advance)|loans? (service|offer)|money ?lenders?|licen[sc]e(d)? ?lenders?|approval (in|within) \d+ ?(mins?|minutes|hours?)|bank (not|didn'?t|doesn'?t) approv(e|ed)|\d+k ?[-–] ?\d+k ?(sgd|\$)?|\d[\d,]*\s*[x×]\s*\d{1,3}\s*(mths?|mos?|months?)|loans? up to \$?\d[\d,]*|(business|personal|fast|instant|quick|easy|cash|urgent) loans?)\b"),
     ("illegal", 0.25,   # illegal goods: a mention is low, selling language raises it
      r"\b(cocaine|heroin|meth(amphetamine)?|fentanyl|mdma|ecstasy pills?|cannabis|marijuana|weed|thc|delta-?8|buy (drugs|cocaine|heroin)|counterfeit|fake (ids?|passports?|documents?|licen[sc]es?|currency|money|diplomas?)|unlicensed (firearms?|guns?)|buy (a )?(gun|firearm|weapon)s?|ghost guns?)\b"),
     ("illegal", 0.5,    # crime services are serious on their own
@@ -163,7 +165,7 @@ CHAT_WORDS = r"(?:whats ?app|what'?s ?app|whatt?ap+|wasap+|wassap+|watsap+|teleg
 CHAT_PUSH_RE = re.compile(rf"\b{CHAT_WORDS}\s*[>:@\-]|\b(add|contact|msg|message|chat|text|ping|dm)\b[^\n]{{0,25}}?\b{CHAT_WORDS}\b", re.I)
 WHATSAPP_LOOKALIKE = re.compile(r"(^|[.-])(wasap+|wassap+|whatsap+|whatap+|watsap+)([.-]|$)")
 # a letter-digit-letter mix inside a word, such as L0CAL or fr33
-OBFUSCATED_RE = re.compile(r"\b[A-Za-z]+[01345][A-Za-z]{2,}\b")
+OBFUSCATED_RE = re.compile(r"\b[A-Za-z]+(?:[01345][A-Za-z]{2,}|[@$][A-Za-z]+)\b")
 
 
 # ---------------------------------------------------------------------------
@@ -292,6 +294,32 @@ def analyze_url(raw: str) -> list[Flag]:
     return flags
 
 
+CALLING_CODES = {"1": "US/Canada", "7": "Russia/Kazakhstan", "20": "Egypt", "27": "South Africa", "44": "UK", "60": "Malaysia",
+                 "61": "Australia", "62": "Indonesia", "63": "Philippines", "66": "Thailand", "81": "Japan", "82": "South Korea",
+                 "84": "Vietnam", "86": "China", "91": "India", "92": "Pakistan", "233": "Ghana", "234": "Nigeria",
+                 "852": "Hong Kong", "853": "Macau", "880": "Bangladesh", "886": "Taiwan"}
+
+
+def phone_origin(number: str, international: bool = False) -> str:
+    """'local' for Singapore numbers, 'foreign' for other countries, 'unknown' if it can't be told.
+
+    A number is local when it is +65 followed by 8 digits starting 3/6/8/9, or a bare 8-digit
+    Singapore number. `international=True` means the digits already include a country code
+    (for example the number inside a wa.me link)."""
+    raw = number.strip()
+    digits = re.sub(r"\D", "", raw)
+    plus = raw.startswith("+") or raw.startswith("00") or international
+    if raw.startswith("00"):
+        digits = digits[2:]
+    if plus or (len(digits) == 10 and digits.startswith("65")):
+        if digits.startswith("65") and len(digits) == 10 and digits[2] in "3689":
+            return "local"
+        return "foreign" if len(digits) >= 8 else "unknown"
+    if len(digits) == 8 and digits[0] in "3689":
+        return "local"
+    return "unknown"
+
+
 def analyze_phone(number: str, label: str = "Caller ID") -> list[Flag]:
     flags: list[Flag] = []
     raw = number.strip()
@@ -300,6 +328,11 @@ def analyze_phone(number: str, label: str = "Caller ID") -> list[Flag]:
         return [Flag("caller_id", 0.35, f"{label} is hidden or unknown", raw or "(none)")]
     digits = re.sub(r"[^\d+]", "", raw)
     plain = digits.lstrip("+")
+    origin = phone_origin(raw)
+    if origin == "foreign":
+        flags.append(Flag("overseas_number", 0.25, "Overseas number (not a Singapore +65 number)", raw))
+    elif origin == "unknown" and len(plain) >= 9:
+        flags.append(Flag("caller_id", 0.15, "Unrecognised phone number format", raw))
     if re.fullmatch(r"\d{3,6}", plain):
         flags.append(Flag("caller_id", 0.2, "Short-code sender (often used for bulk spam)", raw))
     if any(digits.startswith(p) for p in CALLBACK_SCAM_PREFIXES):
@@ -308,7 +341,7 @@ def analyze_phone(number: str, label: str = "Caller ID") -> list[Flag]:
         flags.append(Flag("caller_id", 0.3, "Number looks fake (repeating digits)", raw))
     if not digits.startswith("+") and len(plain) > 11:
         flags.append(Flag("caller_id", 0.15, "Unusually long number", raw))
-    if re.match(r"^\+?(234|233|91|92|880|63|44870|44909|1900)", digits) and not flags:
+    if origin == "foreign" and re.match(r"^\+?(234|233|92|880|63|44870|44909|1900)", digits):
         flags.append(Flag("caller_id", 0.1, "Number from a region often used in scam call campaigns", raw))
     return flags
 
@@ -347,6 +380,19 @@ def _is_lending(text: str) -> bool:
     return any(re.search(pat, text, re.I) for topic, _w, pat in TOPIC_RULES + ML_TOPIC_RULES if topic == "lending")
 
 
+def _unleet(t: str) -> str:
+    """Read "Inst@llments Pl@n" and "L0CAL" as ordinary words (email addresses are left alone)."""
+    t = EMAIL_RE.sub(lambda m: m.group(0).replace("@", "\x00"), t)
+    for pat, rep in ((r"(?<=[A-Za-z])@(?=[A-Za-z])", "a"), (r"(?<=[A-Za-z])\$(?=[A-Za-z])", "s"),
+                     (r"(?<=[A-Za-z])0(?=[A-Za-z])", "o"), (r"(?<=[A-Za-z])3(?=[A-Za-z])", "e")):
+        t = re.sub(pat, rep, t)
+    return t.replace("\x00", "@")
+
+
+def _has_topic(text: str, topic: str) -> bool:
+    return any(re.search(pat, text, re.I) for tp, _w, pat in TOPIC_RULES + ML_TOPIC_RULES if tp == topic)
+
+
 def _spaced(t: str) -> str:
     """Undo run-together text ("NoDepositNoFee", "OnlyRate1.11%", "86739756Wilson") that is
     used to dodge filters, so the normal rules can read it."""
@@ -369,6 +415,37 @@ def _too_high_pay(text: str):
     return None
 
 
+CHAT_HOSTS = {"wa.me", "api.whatsapp.com", "chat.whatsapp.com", "wasap.my", "wa.link", "t.me", "telegram.me", "line.me"}
+COMPANY_RE = re.compile(r"(?i)\b(pte\.? ?ltd|sdn\.? ?bhd|llp|llc|inc\.|ltd\.?|uen ?[:#]? ?\w{8,}|licen[sc]e (no|number|#)|licensed by|registered (company|with))\b")
+
+
+def _chat_links(urls: list[str]) -> list[tuple[str, str | None]]:
+    """Links that open a private chat (WhatsApp, Telegram...), with the phone number inside when there is one."""
+    out = []
+    for u in urls:
+        try:
+            p = urlparse(u if re.match(r"(?i)https?://", u) else "http://" + u)
+        except ValueError:
+            continue
+        host = (p.hostname or "").lower()
+        if host in CHAT_HOSTS or WHATSAPP_LOOKALIKE.search(host):
+            m = re.search(r"phone=(\+?\d+)", p.query) or re.match(r"/\+?(\d{8,15})", p.path)
+            out.append((u, m.group(1) if m else None))
+    return out
+
+
+def _is_website(u: str) -> bool:
+    try:
+        host = (urlparse(u if re.match(r"(?i)https?://", u) else "http://" + u).hostname or "").lower()
+    except ValueError:
+        return False
+    return bool(host) and host not in CHAT_HOSTS and not WHATSAPP_LOOKALIKE.search(host)
+
+
+def _ev(x) -> str:
+    return x if isinstance(x, str) else x.group(0)
+
+
 def _sale_match(full: str):
     return re.search(SALE_INTENT, full, re.I) or re.search(SALE_INTENT_ML, full, re.I)
 
@@ -377,16 +454,19 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
     full = f"{subject}\n{text}".strip()
     raw_full = full
     spaced = _spaced(full)
-    if spaced != full:
-        full = f"{full}\n{spaced}"      # let every text rule also read the un-glued version
+    variant = _unleet(spaced)
+    if variant != full:
+        full = f"{full}\n{variant}"     # let every text rule also read the un-glued, un-leeted version
     text_for_phones = _spaced(text)
     flags: list[Flag] = []
 
     # text patterns
     for cat, w, reason, pat in TEXT_RULES:
         m = re.search(pat, full, re.I) or (re.search(ML_TEXT[cat], full, re.I) if cat in ML_TEXT else None)
-        if m and reason.startswith("Promises guaranteed loan") and not _is_lending(full):
+        if m and reason.startswith("Promises guaranteed loan") and not _has_topic(full, "lending"):
             m = None                 # "no fee" / "no deposit" is normal wording outside loan ads
+        if m and reason.startswith("Offers bonuses, rebates") and not _has_topic(full, "gambling"):
+            m = None
         if m:
             if cat == "too_good":    # several different promises make it more suspicious
                 hits = {x.group(0).lower() for x in re.finditer(pat, full, re.I)}
@@ -425,6 +505,18 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
             f.category in {"threat", "urgency", "credentials", "impersonation"} for f in flags):
         flags.append(Flag("callback", 0.25, "Urges you to call/text a number in an alarming message", body_phones[0]))
 
+    # numbers in the message body or inside wa.me / wasap.my links
+    chat_links = _chat_links(urls)
+    for p_ in body_phones:
+        if phone_origin(p_) == "foreign":
+            flags.append(Flag("overseas_number", 0.2, "Overseas number (not a Singapore +65 number)", p_))
+            break
+    else:
+        for u, num in chat_links:
+            if num and phone_origin(num, True) == "foreign":
+                flags.append(Flag("overseas_number", 0.2, "Overseas number (not a Singapore +65 number)", u))
+                break
+
     # sender
     sender = sender.strip()
     if sender:
@@ -440,9 +532,9 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
         flags.append(Flag("obfuscation", 0.15, "Words run together without spaces to dodge spam filters", m.group(0)))
 
     # ad that pushes you into a private chat app
-    m = CHAT_PUSH_RE.search(full)
-    if m:
-        flags.append(Flag("chat_push", 0.1, "Pushes you to continue in a private chat app", m.group(0)))
+    chat_cue = CHAT_PUSH_RE.search(full) or (chat_links[0][0] if chat_links else None)
+    if chat_cue:
+        flags.append(Flag("chat_push", 0.1, "Pushes you to continue in a private chat app", _ev(chat_cue)))
 
     # obfuscated spelling (digits swapped for letters), ignoring links and emails
     plain = URL_RE.sub(" ", no_emails)
@@ -483,19 +575,27 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
                           claim.group(0)))
 
     # promotional / sales wording on top of a risky topic scores higher than a plain mention
-    chat_cue = CHAT_PUSH_RE.search(full)
     promo_like = _sale_match(full) or (promo_hits and promo_hits[0]) or chat_cue
     promo_topics = topic_hits.keys() & {"gambling", "lending", "adult", "substances"}
     if promo_like and promo_topics:
-        ev = promo_like if isinstance(promo_like, str) else promo_like.group(0)
+        ev = _ev(promo_like)
         # promoting gambling is an offence in Singapore, so it weighs more than the other topics
         flags.append(Flag("topic_promotion", 0.35 if "gambling" in promo_topics else 0.2,
                           "Promotes or sells a risky product or service", ev))
 
     # offering / soliciting banned or illegal goods is treated as more serious than a mention
-    sale = _sale_match(full) or CHAT_PUSH_RE.search(full)
+    sale = _sale_match(full) or chat_cue
     if topic_hits.keys() & {"illegal", "vapes", "counterfeit"} and sale:
-        flags.append(Flag("illegal_sale", 0.6, "Offers or seeks to sell illegal or banned goods", sale.group(0)))
+        flags.append(Flag("illegal_sale", 0.6, "Offers or seeks to sell illegal or banned goods", _ev(sale)))
+
+    # a business-style offer that only gives a personal WhatsApp / mobile number: no company, licence or website
+    risky_offer = bool(promo_hits) or bool(topic_hits.keys() & {"gambling", "lending", "counterfeit", "illegal", "vapes", "adult"})
+    personal_phone = any(phone_origin(p_) == "foreign" or re.sub(r"\D", "", p_)[-8:][:1] in {"8", "9"} for p_ in body_phones)
+    off_platform = chat_cue or personal_phone
+    if risky_offer and off_platform and not any(_is_website(u) for u in urls) and not COMPANY_RE.search(raw_full):
+        flags.append(Flag("unverified_business", 0.25,
+                          "Offers a service but only gives a personal WhatsApp or phone contact, with no company name, licence or website",
+                          _ev(chat_cue) if chat_cue else body_phones[0]))
 
     score = round(combine([f.weight for f in flags]) * 100)
     label = tier = tier_for(score)
@@ -531,6 +631,7 @@ ADVICE = {
     "lending_sg": "Singapore: licensed moneylenders can't solicit loans by SMS, calls or messaging apps. Check the Ministry of Law's list of licensed moneylenders, never pay fees upfront, and report unlicensed moneylending to the Singapore Police Force.",
     "gambling_sg": "Singapore: only licensed operators may offer gambling. Joining unlicensed online gambling sites is an offence.",
     "too_good": "If an offer sounds too good to be true, it probably is. Real jobs don't pay hundreds a day for a few hours, and no investment can guarantee returns. Never pay a fee to get a job, loan or investment.",
+    "unverified_business": "Be careful with businesses that only give a personal WhatsApp or phone number. A real company shows its registered name, licence or UEN and a website. Check it on ACRA (and the licensed lists for loans and gambling) before sending money or details.",
     "risky_topic": "Treat offers involving gambling, loans, adult content or illegal activity with extra caution. Never pay fees up front or send personal photos.",
     "harmful_1": "Don't reply, buy or share this. Selling or buying banned or counterfeit items such as vapes, drugs or fake branded goods is illegal in many places, including Singapore, and offers like this can be traps or lead to prosecution.",
     "harmful_2": "Report it to your local authority (in Singapore, the Health Sciences Authority for vapes, or the police).",
@@ -552,10 +653,12 @@ def _advice_ids(label: str, flags: list[Flag], topics: list[str] | None = None) 
         ids.append("credentials")
     if "payment" in cats:
         ids.append("payment")
-    if cats & {"caller_id", "callback", "sender"}:
+    if cats & {"caller_id", "callback", "sender", "overseas_number"}:
         ids.append("callback")
     if "too_good" in cats:
         ids.append("too_good")
+    if "unverified_business" in cats:
+        ids.append("unverified_business")
     if "lending" in topics:
         ids.append("lending_sg")
     if "gambling" in topics:
