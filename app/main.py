@@ -41,6 +41,7 @@ STATIC = Path(__file__).resolve().parent.parent / "static"
 
 # Privacy: don't print client IP addresses in the console.
 logging.getLogger("uvicorn.access").disabled = True
+log = logging.getLogger("scamshield.audio")
 
 
 @asynccontextmanager
@@ -66,7 +67,7 @@ class AnalyzeRequest(BaseModel):
 def analyze_endpoint(req: AnalyzeRequest):
     result = analyze(req.text, req.sender, req.subject, req.channel)
     # Demo messages from the sample buttons are never stored.
-    if req.save and (req.text.strip() or req.subject.strip()) and not is_sample(req.text):
+    if req.save and req.text.strip() and not is_sample(req.text):
         db.save_analysis(result=result, text=req.text, sender=req.sender, subject=req.subject,
                          channel=req.channel, source=req.source)
     return i18n.localize(result, req.lang)
@@ -98,8 +99,10 @@ async def _transcribe_upload(data: bytes, suffix: str) -> str:
         return await run_in_threadpool(transcribe.transcribe_bytes, data, suffix)
     except transcribe.TranscriptionUnavailable as e:
         raise HTTPException(503, str(e))
-    except Exception:
-        raise HTTPException(422, "Could not read this audio. Try WAV or MP3.")
+    except Exception as e:
+        log.exception("Audio transcription failed")      # traceback only, never the message content
+        raise HTTPException(422, f"Could not read this audio ({type(e).__name__}: {str(e)[:160]}). "
+                                 "If this keeps happening, run: python -m app.check_audio")
 
 
 @app.get("/api/audio-status")

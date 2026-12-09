@@ -40,6 +40,7 @@
   .tier { font-size:11px; padding:3px 8px; border-radius:99px; border:1px solid #334155; color:var(--muted); text-transform:capitalize; }
   .tier b { font-weight:600; } .tier.on { border-color:var(--tc); color:var(--text); background:#0f172a; box-shadow:0 0 0 1px var(--tc); }
   input[type=checkbox] { width:auto; margin-right:6px; vertical-align:middle; } label.check { display:flex; align-items:center; margin-top:12px; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
   #status { font-size:13px; color:var(--muted); margin-top:8px; min-height:18px; }
   ul { padding-left:20px; } .empty { color:var(--muted); }
   mark { background:#7f1d1d; color:#fff; border-radius:3px; padding:0 2px; }
@@ -122,6 +123,7 @@ const I18N = {
   "network_no_audio": "The browser's online speech service can't be reached (network error). Use Chrome or Edge with a working internet connection, or set up on-server transcription by running:",
   "audio_unavailable": "On-server transcription is not installed.",
   "segment_error": "Could not transcribe a segment",
+  "need_text": "Type or paste a message first",
   "mic_denied": "Microphone permission denied.",
   "speech_error": "Speech error",
   "l_harmful": "ILLEGAL / HARMFUL CONTENT",
@@ -223,6 +225,7 @@ const I18N = {
   "network_no_audio": "无法连接浏览器的在线语音服务（网络错误）。请使用网络正常的 Chrome 或 Edge，或运行以下命令设置本服务器转写：",
   "audio_unavailable": "尚未安装本服务器转写功能。",
   "segment_error": "有一段无法转写",
+  "need_text": "请先输入或粘贴信息",
   "mic_denied": "麦克风权限被拒绝。",
   "speech_error": "语音识别错误",
   "l_harmful": "非法／有害内容",
@@ -324,6 +327,7 @@ const I18N = {
   "network_no_audio": "Perkhidmatan pertuturan dalam talian pelayar tidak dapat dicapai (ralat rangkaian). Gunakan Chrome atau Edge dengan sambungan internet yang berfungsi, atau sediakan penyalinan di pelayan dengan menjalankan:",
   "audio_unavailable": "Penyalinan di pelayan belum dipasang.",
   "segment_error": "Tidak dapat menyalin satu segmen",
+  "need_text": "Taip atau tampal mesej dahulu",
   "mic_denied": "Kebenaran mikrofon ditolak.",
   "speech_error": "Ralat pertuturan",
   "l_harmful": "KANDUNGAN HARAM / MEMBAHAYAKAN",
@@ -425,6 +429,7 @@ const I18N = {
   "network_no_audio": "உலாவியின் ஆன்லைன் பேச்சு சேவையை அடைய முடியவில்லை (பிணையப் பிழை). இணைய இணைப்புள்ள Chrome அல்லது Edge-ஐப் பயன்படுத்தவும், அல்லது சர்வரில் எழுத்தாக்கத்தை அமைக்க இதை இயக்கவும்:",
   "audio_unavailable": "சர்வரில் எழுத்தாக்கம் நிறுவப்படவில்லை.",
   "segment_error": "ஒரு பகுதியை எழுத்தாக்க முடியவில்லை",
+  "need_text": "முதலில் செய்தியை உள்ளிடவும் அல்லது ஒட்டவும்",
   "mic_denied": "மைக்ரோஃபோன் அனுமதி மறுக்கப்பட்டது.",
   "speech_error": "பேச்சு பிழை",
   "l_harmful": "சட்டவிரோத / தீங்கான உள்ளடக்கம்",
@@ -503,12 +508,13 @@ function applyStatic() {
   $('lang').value = LANG;
   buildSampleButtons();
   if (statusKey) setStatusKey(statusKey.key, statusKey.vars); else $('status').textContent = t('tip');
+  refreshGo();
 }
 function buildSampleButtons() {
   $('sampleButtons').innerHTML = SAMPLES.map(s => `<button type="button" data-id="${esc(s.id)}">${esc(t('s_' + s.id))}</button>`).join('');
   $('sampleButtons').querySelectorAll('button').forEach(b => b.onclick = () => {
     const s = SAMPLES.find(x => x.id === b.dataset.id);
-    $('channel').value = s.channel; $('sender').value = s.sender; $('subject').value = s.subject; $('text').value = s.text;
+    $('channel').value = s.channel; $('sender').value = s.sender; $('subject').value = s.subject; setText(s.text);
     analyze();   // the server never stores sample messages
   });
 }
@@ -548,6 +554,14 @@ function render(d, body) {
     <h3>${t('h_todo')}</h3><ul>${d.advice.map(a => `<li>${esc(a)}</li>`).join('')}</ul>
     <h3>${d.transcript ? t('h_transcript') : t('h_highlight')}</h3><div id="highlight">${highlight(body, d.flags)}</div>`;
 }
+let busy = false;
+// The Analyze button stays disabled until there is message text, so empty rows never reach the database.
+function refreshGo() {
+  const empty = !$('text').value.trim();
+  $('go').disabled = busy || empty;
+  $('go').title = empty ? t('need_text') : '';
+}
+function setText(v) { $('text').value = v; refreshGo(); }
 function currentBody() { return {channel:$('channel').value, sender:$('sender').value, subject:$('subject').value, text:$('text').value}; }
 async function postAnalyze(body, save, extra) {
   const r = await fetch('/api/analyze', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({...body, ...(extra||{}), lang:LANG, save})});
@@ -555,31 +569,32 @@ async function postAnalyze(body, save, extra) {
   return r.json();
 }
 async function analyze() {
-  $('go').disabled = true;
+  if (!$('text').value.trim()) { refreshGo(); return; }
+  busy = true; refreshGo();
   try {
     const body = currentBody(); lastReq = body;
     render(await postAnalyze(body, true), body.subject + (body.subject ? '\n' : '') + body.text);
   } catch(e) { $('result').innerHTML = `<div class="empty">${t('error')}: ${esc(e.message)}</div>`; }
-  $('go').disabled = false;
+  busy = false; refreshGo();
 }
 
 // ---- upload a recording ----
 $('audio').onchange = async () => {
   const f = $('audio').files[0]; if (!f) return;
   setStatusKey('transcribing', {name:f.name});
-  $('go').disabled = true;
+  busy = true; refreshGo();
   try {
     const fd = new FormData();
     fd.append('file', f); fd.append('sender', $('sender').value); fd.append('channel', 'call'); fd.append('lang', LANG);
     const r = await fetch('/api/analyze-audio', {method:'POST', body:fd});
     const d = await r.json();
     if (!r.ok) throw new Error(d.detail || ('Server error ' + r.status));
-    $('text').value = d.transcript; $('channel').value = 'call';
+    setText(d.transcript); $('channel').value = 'call';
     lastReq = {channel:'call', sender:$('sender').value, subject:'', text:d.transcript};
     render(d, d.transcript);
     setStatusKey('transcribed', {name:f.name});
   } catch(e) { setStatusRaw(t('upload_failed') + ': ' + e.message); }
-  $('audio').value = ''; $('go').disabled = false;
+  $('audio').value = ''; busy = false; refreshGo();
 };
 
 // ---- live listening ----
@@ -643,7 +658,7 @@ function recordSegment() {
       const resp = await fetch('/api/transcribe', { method: 'POST', body: fd });
       const d = await resp.json();
       if (!resp.ok) throw new Error(d.detail || ('Server error ' + resp.status));
-      if (d.text) { finalText += d.text + ' '; $('text').value = finalText; await liveAnalyze(''); }
+      if (d.text) { finalText += d.text + ' '; setText(finalText); await liveAnalyze(''); }
     } catch (e) { setStatusRaw(t('segment_error') + ': ' + e.message); }
     finally { inflight--; }
   };
@@ -668,7 +683,7 @@ function startBrowserListening() {
       const tr = ev.results[i][0].transcript;
       if (ev.results[i].isFinal) finalText += tr + ' '; else interim += tr;
     }
-    $('text').value = finalText + interim;
+    setText(finalText + interim);
   };
   rec.onerror = async ev => {
     if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { await stopListening(); setStatusKey('mic_denied'); }
@@ -703,9 +718,11 @@ $('listen').onclick = async () => {
   startBrowserListening();
 };
 $('go').onclick = analyze;
+$('text').addEventListener('input', refreshGo);
 
 // ---- start ----
 applyStatic();
+refreshGo();
 fetch('/api/samples').then(r => r.json()).then(list => { SAMPLES = list; buildSampleButtons(); }).catch(() => {});
 </script>
 </body>

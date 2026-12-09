@@ -30,6 +30,7 @@ Open http://localhost:8000.
   - **Browser mode** (default, Chrome or Edge): uses the browser's online speech service, so audio goes to the browser vendor.
   - **Private server mode** (tick "Transcribe on this server"): records 6-second segments and transcribes them on this machine with Whisper, so no online speech service is used. It needs `python -m app.install_audio`.
   - If browser mode fails with **"Speech error: network"** (the speech service can't be reached), the page switches to server mode automatically when it is installed. Common causes of the network error: no internet or a firewall/VPN/school network blocking it, or a browser without Google's speech service (Brave, Chromium builds, Firefox). Chrome or Edge on a normal connection works.
+- **If an upload fails:** the error message now shows the real reason, and `python -m app.check_audio` prints the installed package versions (add a file path to also test decoding that file). Decoding uses PyAV directly, because `faster-whisper` 1.2.1 breaks with PyAV 19 (it passes an argument that version removed), which made every file fail on very new Python versions.
 - **Upload recording:** upload WAV, MP3, M4A, OGG/OPUS, FLAC, AMR, WEBM and similar files (25 MB max). **WhatsApp voice notes work**: they are Opus audio in an Ogg container (`.opus`, `.ogg`, or older `.waptt`). Files with a missing or wrong extension are recognised from their content. The server transcribes them locally with faster-whisper (`/api/analyze-audio`; short live segments use `/api/transcribe`, which analyses and stores nothing) and runs the same detector. `POST /api/analyze-audio` (multipart: `file`, optional `sender`).
   - To get a voice note out of WhatsApp (steps vary by phone): on a phone, press and hold the voice note, then choose Share or Forward and save it to Files/Drive; on WhatsApp Web or Desktop, use the download option on the voice note. Then use **Upload recording**.
 
@@ -58,7 +59,7 @@ Privacy measures (`app/privacy.py`):
 - Phone numbers, emails, long digit strings (OTPs, card numbers) and URL paths/queries are masked before saving. Names in greetings and sign-offs are masked on a best-effort basis.
 - Senders are stored as a salted hash (`SCAMSHIELD_SALT`, or an auto-generated `.scamshield_salt` file). Hidden caller IDs are stored as `hidden`.
 - Audio is never stored. Live listening saves once when you stop, not on every refresh.
-- Sample messages from the demo buttons are never stored (the server recognises them, see `app/samples.py`).
+- The Analyze button stays disabled until there is message text, and the server also refuses to store an empty message, so there are no empty rows. Sample messages from the demo buttons are never stored (the server recognises them, see `app/samples.py`).
 - No API endpoint reads stored data back.
 - If your database already contains sample messages from before this change, remove them with `python -m app.purge_samples` (a dry run that shows the count), then `python -m app.purge_samples --delete`.
 - Masking is pattern-based and will miss some details, so the UI asks users not to paste personal information.
