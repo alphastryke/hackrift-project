@@ -44,6 +44,7 @@ class Conversation(Base):
     risk_score: Mapped[int] = mapped_column(Integer)
     risk_label: Mapped[str] = mapped_column(String(20))
     scam_type: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    topics: Mapped[str | None] = mapped_column(String(120), nullable=True)   # comma-separated risky topics
     detector_version: Mapped[str] = mapped_column(String(20))
     flags: Mapped[list["Flag"]] = relationship(back_populates="conversation", cascade="all, delete-orphan")
 
@@ -77,6 +78,12 @@ class ConversationIndicator(Base):
 
 def init_db() -> None:
     Base.metadata.create_all(engine)
+    # lightweight migration: add columns introduced after a database was first created
+    from sqlalchemy import inspect, text
+    cols = {c["name"] for c in inspect(engine).get_columns("conversations")}
+    if "topics" not in cols:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE conversations ADD COLUMN topics VARCHAR(120)"))
 
 
 # ---- scam type -----------------------------------------------------------
@@ -99,6 +106,8 @@ def classify_scam_type(label: str, flags: list[dict], text: str) -> str | None:
         return "phishing"
     if "payment" in cats:
         return "payment_request"
+    if "risky_topic" in cats:
+        return "risky_content"
     return "other"
 
 
@@ -129,13 +138,16 @@ def save_analysis(*, result: dict, text: str, sender: str, subject: str, channel
     """Store an anonymised copy of an analysis. Never raises: failures are logged without content."""
     try:
         flagged = result["label"] != "low_risk"
+        topics = result.get("topics", [])
+        sensitive = "self_harm" in topics   # never keep text that may come from someone in distress
         with Session(engine) as session, session.begin():
             conv = Conversation(
                 created_at=privacy.hour_bucket(),
                 channel=channel, source=source,
                 sender=privacy.sender_for_storage(sender),
-                subject=privacy.mask_text(subject) or None,
-                content=privacy.mask_text(text),
+                subject=None if sensitive else (privacy.mask_text(subject) or None),
+                content="[withheld: sensitive content]" if sensitive else privacy.mask_text(text),
+                topics=",".join(topics) or None,
                 audio_type=audio_type,
                 risk_score=result["score"], risk_label=result["label"],
                 scam_type=classify_scam_type(result["label"], result["flags"], text),
@@ -143,7 +155,7 @@ def save_analysis(*, result: dict, text: str, sender: str, subject: str, channel
             )
             for f in result["flags"]:
                 conv.flags.append(Flag(category=f["category"], weight=f["weight"], reason=f["reason"],
-                                       evidence=privacy.mask_text(f["evidence"])))
+                                       evidence="[withheld]" if sensitive else privacy.mask_text(f["evidence"])))
             session.add(conv)
             session.flush()
 

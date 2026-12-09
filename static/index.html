@@ -25,6 +25,9 @@
   .bar { height:10px; background:#0f172a; border-radius:99px; overflow:hidden; margin-top:12px; }
   .bar > div { height:100%; width:0; transition:width .5s, background .5s; }
   .flag { border-left:4px solid; padding:8px 10px; margin:8px 0; background:#0f172a; border-radius:6px; }
+  .warn { background:#422006; border:1px solid #b45309; border-radius:8px; padding:10px 12px; margin:8px 0; }
+  .warn.care { background:#0c2d48; border-color:#38bdf8; }
+  .warn b { display:block; margin-bottom:4px; } .warn small { color:#fcd9a8; display:block; margin-top:4px; }
   .flag small { color:var(--muted); display:block; word-break:break-all; }
   .cat { font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
   .row { display:flex; gap:10px; margin-top:10px; }
@@ -103,6 +106,7 @@ function render(d, body){
     <div class="gauge"><div class="score" style="color:${c}">${d.score}<span style="font-size:20px">/100</span></div>
     <span class="badge" style="background:${c};color:#0f172a">${NAMES[d.label]}</span>
     <div class="bar"><div style="width:${d.score}%;background:${c}"></div></div></div>
+    ${(d.warnings||[]).length ? `<h3>Content warnings</h3>${d.warnings.map(w=>`<div class="warn ${w.topic==='self_harm'?'care':''}"><b>${w.topic==='self_harm'?'💙':'⚠️'} ${esc(w.title)}</b>${esc(w.message)}<small>Matched: ${esc(w.evidence)}${w.raises_score?' · raised the risk score':''}</small></div>`).join('')}`:''}
     <h3>Red flags (${d.flags.length})</h3>
     ${d.flags.length ? d.flags.map(f=>`<div class="flag" style="border-color:${f.weight>=.4?'var(--red)':f.weight>=.25?'var(--amber)':'var(--accent)'}">
       <span class="cat">${esc(f.category.replace('_',' '))}</span><div>${esc(f.reason)}</div><small>${esc(f.evidence)}</small></div>`).join('') : '<div class="empty">None found.</div>'}

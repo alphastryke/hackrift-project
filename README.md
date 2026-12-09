@@ -35,7 +35,7 @@ Every analysis is saved to a local SQLite file, `scamshield.db`, created automat
 
 | Table | Contents |
 |---|---|
-| `conversations` | time (rounded to the hour), channel, source (`text_input`, `live_listen`, `audio_upload`), hashed sender, masked subject and content, audio file type, score, label, `scam_type`, detector version |
+| `conversations` | topics, time (rounded to the hour), channel, source (`text_input`, `live_listen`, `audio_upload`), hashed sender, masked subject and content, audio file type, score, label, `scam_type`, detector version |
 | `flags` | one row per red flag: category, weight, reason, masked evidence |
 | `indicators` | phone/email hashes and link domains with `times_seen` and `times_flagged` |
 | `conversation_indicators` | links conversations to indicators |
@@ -55,7 +55,10 @@ Privacy measures (`app/privacy.py`):
 | Message text | urgency, threats, requests for passwords/OTP/PIN, gift card/crypto payments, prizes, secrecy, delivery fees, fake job/investment offers |
 | Links | raw IPs, URL shorteners, punycode, `@` tricks, high-abuse TLDs, brand lookalikes (`paypa1.com`, `chase-secure-login.xyz`) |
 | Caller ID / phone | hidden or unknown, short codes, "one-ring" callback prefixes, fake-looking numbers |
+| Risky topics (content warnings) | gambling/betting, loans and lending, illegal activity, adult content and sextortion, age-restricted products (vaping, tobacco, alcohol, cannabis), self-harm |
 | Email sender | brand named in display name or body but sent from a free or unrelated domain, lookalike sender domains |
+
+Risky topics are shown as content warnings and also raise the score (illegal activity and sextortion the most, vaping and alcohol only slightly). Self-harm shows a support message with crisis lines, never raises the score, and its text is not stored. A mention is not proof of a scam, so a message such as "going to the casino tonight" will be flagged as suspicious; weights are in `TOPIC_RULES`.
 
 Scores combine as `1 - prod(1 - weight)`, so several weak signals add up and one strong signal already scores high. Weights and patterns are at the top of `detector.py`.
 

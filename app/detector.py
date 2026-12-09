@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass, asdict
 from urllib.parse import urlparse
 
-DETECTOR_VERSION = "rules-1.1"
+DETECTOR_VERSION = "rules-1.2"
 
 URL_RE = re.compile(r"""(?i)\b((?:https?://|www\.)[^\s<>"')]+|(?:[a-z0-9-]+\.)+(?:com|net|org|info|xyz|top|click|link|ly|co|io|ru|tk|ml|ga|cf|gq|support|zip|mov)(?:/[^\s<>"')]*)?)""")
 PHONE_RE = re.compile(r"(?<![\w@])(\+?\d[\d\-\s().]{7,}\d)(?![\w])")
@@ -77,6 +77,43 @@ TEXT_RULES = [
     ("generic_greeting", 0.1, "Generic greeting instead of your name",
      r"\b(dear (customer|user|client|member|sir|madam|account holder|valued))\b"),
 ]
+
+
+# Risky topics. These are content warnings: a mention is not proof of a scam, but
+# these topics are common in scams and can harm people, so they are always shown.
+# weight > 0 also raises the risk score; 0 means "warn only".
+# (topic, weight, regex)
+TOPIC_RULES = [
+    ("gambling", 0.35,
+     r"\b(casino|sportsbook|betting (tips?|sites?|odds)|online bet(s|ting)?|place (a|your) bets?|gambl(e|ing|er)s?|slot machines?|poker|roulette|blackjack|bookmaker|wager(s|ing)?|parlays?|fixed matches|sure (bets?|wins?)|bet365|1xbet)\b"),
+    ("lending", 0.35,
+     r"\b(payday loans?|instant loans?|quick loans?|easy loans?|bad credit loans?|loan sharks?|no credit check|guaranteed (loan )?approval|pre-?approved (loan|credit)|cash advance|money ?lenders?|advance fee|processing fee (for|to) (your )?loan|loan (without|no) (collateral|documents?))\b"),
+    ("illegal", 0.5,
+     r"\b(cocaine|heroin|meth(amphetamine)?|fentanyl|mdma|ecstasy pills?|buy (drugs|cocaine|heroin)|counterfeit|fake (ids?|passports?|documents?|licen[sc]es?|currency|money|diplomas?)|stolen (cards?|credit cards?|data|accounts?|identities)|carding|cvv dumps?|dark ?web|hitman|money mules?|launder(ing)?|hacking services?|hack (your|an?) (ex|account|facebook|instagram|whatsapp)|ddos for hire|unlicensed (firearms?|guns?)|buy (a )?(gun|firearm|weapon)s?|ghost guns?)\b"),
+    ("adult", 0.35,
+     r"\b(xxx|porn(ography)?|nudes?|naked|onlyfans|sex ?cams?|escorts?|hook ?ups?|adult (content|dating|sites?)|sexting|explicit (photos?|videos?)|hot singles|horny)\b"),
+    ("adult", 0.6,   # sextortion
+     r"\b(i|we) (have|recorded|hacked|saw) .{0,50}\b(your|you) .{0,40}\b(nudes?|naked|intimate|webcam|private (video|photos?)|explicit)\b"),
+    ("substances", 0.2,
+     r"\b(vap(e|es|ing)|e-?cigs?|juul|nicotine|disposable vapes?|tobacco|cigars?|cigarettes?|hookah|shisha|alcohol|vodka|whisk(e)?y|liquor|cannabis|marijuana|weed|thc|edibles|kratom|delta-?8)\b"),
+    ("self_harm", 0.0,   # support, never scored as a scam
+     r"\b(kill myself|suicid(e|al)|self[- ]?harm|end my life|want to die|cutting myself|hurt myself|don'?t want to live)\b"),
+]
+
+TOPIC_INFO = {
+    "gambling": ("Gambling / betting",
+                 "Gambling messages are often used to lure people into scams, fake 'sure win' tips and addiction. Never pay to receive betting tips or 'guaranteed' winnings."),
+    "lending": ("Money lending / loans",
+                "Predatory or fake loan offers often ask for upfront fees, skip credit checks, or lead to harassment over debt. A real lender never asks you to pay a fee before releasing the loan."),
+    "illegal": ("Possible illegal activity",
+                "This mentions activity that may be illegal, such as drugs, stolen data, fake documents or money laundering. Taking part can bring legal trouble, and offers like this are frequently scams or traps."),
+    "adult": ("Adult content",
+              "Adult content is commonly used as bait for scams and blackmail (sextortion). Don't send photos or money. If someone threatens to share your images, stop replying, keep the evidence and report it."),
+    "substances": ("Age-restricted products",
+                   "Mentions vaping, tobacco, alcohol or cannabis. These are age-restricted, and unsolicited sales offers for them are often scams."),
+    "self_harm": ("Self-harm / distress",
+                  "This message mentions self-harm or suicide. If you or someone you know is struggling, you are not alone. In the US call or text 988, in the UK call Samaritans on 116 123, or contact your local emergency number or crisis line."),
+}
 
 
 @dataclass
@@ -252,7 +289,20 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
     elif channel in {"sms", "call"}:
         flags.append(Flag("caller_id", 0.15, "No sender / caller ID provided", "(none)"))
 
-    # mitigating: no flags from strong categories -> keep low
+    # risky topics -> content warnings (+ score for most)
+    topic_hits: dict[str, tuple[float, str]] = {}
+    for topic, w, pat in TOPIC_RULES:
+        m = re.search(pat, full, re.I)
+        if m and w >= topic_hits.get(topic, (-1, ""))[0]:
+            topic_hits[topic] = (w, m.group(0))
+    warnings = []
+    for topic, (w, ev) in topic_hits.items():
+        title, msg = TOPIC_INFO[topic]
+        warnings.append({"topic": topic, "title": title, "message": msg, "evidence": ev,
+                         "raises_score": w > 0})
+        if w > 0:
+            flags.append(Flag("risky_topic", w, f"Mentions: {title.lower()}", ev))
+
     score = round(combine([f.weight for f in flags]) * 100)
     label = "likely_scam" if score >= 65 else "suspicious" if score >= 35 else "low_risk"
     flags.sort(key=lambda f: f.weight, reverse=True)
@@ -262,6 +312,8 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
         "flags": [f.to_dict() for f in flags],
         "urls": urls,
         "phones": body_phones,
+        "warnings": warnings,
+        "topics": sorted(topic_hits),
         "advice": _advice(label, flags),
     }
 
@@ -279,6 +331,8 @@ def _advice(label: str, flags: list[Flag]) -> list[str]:
         tips.append("Legitimate organisations don't ask for gift cards, crypto or wire transfers.")
     if cats & {"caller_id", "callback", "sender"}:
         tips.append("Don't call back numbers given in the message. Use the official number on the company's website or your card.")
+    if "risky_topic" in cats:
+        tips.append("Treat offers involving gambling, loans, adult content or illegal activity with extra caution. Never pay fees up front or send personal photos.")
     if label != "low_risk":
         tips.append("Report it (e.g. forward to your provider's spam line or reportphishing@apwg.org) and delete it.")
     return tips
