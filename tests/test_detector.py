@@ -1,6 +1,7 @@
 """Tests for the message-level detector in app/detector.py."""
 import pytest
 
+from app import detector
 from app.detector import analyze, combine, tier_for
 
 # Risk tiers from lowest to highest. "label" can also be a content class (spam, harmful),
@@ -213,6 +214,105 @@ def test_advice_matches_flag_categories():
 
 
 # ---------------------------------------------------------------------------
+# Bare keywords and safety notices
+# ---------------------------------------------------------------------------
+
+def flag_list(text, sender="", channel="message"):
+    return [(f["category"], f["weight"]) for f in analyze(text, sender=sender, channel=channel)["flags"]]
+
+
+@pytest.mark.parametrize("text, category, reason", [
+    ("I forgot my wifi password again", "credentials", "Mentions passwords, codes or card details"),
+    ("My brother lost money on crypto last year", "payment", "Mentions gift cards, crypto or money transfers"),
+    ("比特币今天又涨了。", "payment", "Mentions gift cards, crypto or money transfers"),
+])
+def test_bare_credential_or_payment_word_gets_small_weight(text, category, reason):
+    flags = analyze(text)["flags"]
+    assert [(f["category"], f["weight"], f["reason"]) for f in flags] == [(category, detector.BARE_WEIGHT, reason)]
+    assert analyze(text)["label"] == "low_risk"
+
+
+@pytest.mark.parametrize("text", [
+    "Congratulations on the new baby!",
+    "Tahniah atas kelahiran bayi anda",
+    "The government announced new holidays.",
+    "Our CEO will present the results on Thursday.",
+    "Local police are hosting a community safety event.",
+    "警察今天在学校演讲",
+])
+def test_lone_prize_or_authority_word_is_dropped(text):
+    assert analyze(text)["flags"] == []
+
+
+@pytest.mark.parametrize("text, category", [
+    # a request
+    ("Please share your one-time password with our officer.", "credentials"),
+    ("Reply with your password to keep your mailbox.", "credentials"),
+    ("Read it out to me slowly.", "credentials"),
+    ("请提供验证码", "credentials"),
+    ("验证码发给我", "credentials"),
+    ("Berikan kod OTP anda sekarang", "credentials"),
+    ("உங்கள் கடவுச்சொல் அனுப்பவும்", "credentials"),
+    ("Buy gift cards and send the codes.", "payment"),
+    ("Deposit the cash at a bitcoin ATM.", "payment"),
+    ("请用比特币支付", "payment"),
+    ("Sila bayar dengan bitcoin", "payment"),
+    ("பிட்காயின் மூலம் செலுத்தவும்", "payment"),
+    ("Pay the 保证金 first", "payment"),
+    ("Send the processing fee via Western Union.", "payment"),
+    # a self-introduction before an authority word
+    ("This is the bank fraud team", "impersonation"),
+    ("我是警察", "impersonation"),
+    ("Saya dari pihak bank", "impersonation"),
+    ("நான் காவல்துறை அதிகாரி", "impersonation"),
+    # prize wording beyond a greeting
+    ("Congratulations, you have won!", "prize"),
+])
+def test_keyword_with_request_or_claim_keeps_full_weight(text, category):
+    weights = [w for c, w in flag_list(text) if c == category]
+    assert weights and min(weights) > detector.BARE_WEIGHT, flag_list(text)
+
+
+@pytest.mark.parametrize("text", [
+    "Do not share this OTP with anyone.",
+    "Never send your PIN to anyone.",
+    "请勿提供验证码给他人",
+    "Jangan berikan kod OTP",
+    "உங்கள் கடவுச்சொல் அனுப்ப வேண்டாம்",
+])
+def test_negated_request_is_not_a_request(text):
+    assert not detector._asks("credentials", text)
+
+
+@pytest.mark.parametrize("text, bare, other", [
+    ("Your password expires today: http://mail-update.top", "credentials", "link"),
+    ("Your account will be suspended. Your password is needed.", "credentials", "threat"),
+    ("Your package is on hold. Bitcoin accepted.", "payment", "delivery"),
+    ("Congratulations! Click here to continue.", "prize", "action"),
+    ("The police say your account will be suspended.", "impersonation", "threat"),
+])
+def test_other_scam_signal_restores_full_weight(text, bare, other):
+    flags = flag_list(text)
+    assert other in dict(flags)
+    assert [w for c, w in flags if c == bare] and all(w > detector.BARE_WEIGHT for c, w in flags if c == bare), flags
+
+
+def test_urgency_alone_does_not_restore_a_bare_keyword():
+    assert flag_list("Urgent: the CEO moved the meeting") == [("urgency", 0.2)]
+
+
+def test_bare_credential_does_not_trigger_callback():
+    cats = [c for c, _ in flag_list("Your password was reset. Call 6123 4567 for help.")]
+    assert "callback" not in cats
+
+
+def test_bare_reasons_are_translated():
+    from app import i18n
+    result = i18n.localize(analyze("I forgot my wifi password"), "zh")
+    assert result["flags"][0]["reason"] == i18n.REASONS["Mentions passwords, codes or card details"][0]
+
+
+# ---------------------------------------------------------------------------
 # Corpora
 # ---------------------------------------------------------------------------
 
@@ -242,6 +342,12 @@ SCAMS = [
     ("account_is_locked",   # was a known miss; the threat rule now covers "account is locked"
      "Final notice: your account is locked. Call us back now.",
      "+1 809 555 0101", "sms", "likely_scam"),
+    # asking for a code or a payment keeps full weight
+    ("otp_request", "Your account has been suspended. Send us the OTP we just sent to restore access.", "", "sms", "suspicious"),
+    ("bitcoin_fine", "Pay the fine in bitcoin within 24 hours or a warrant will be issued.", "", "sms", "suspicious"),
+    ("ceo_gift_cards", "Hi, this is your CEO. I'm in a meeting, need you to buy gift cards now.", "", "sms", "likely_scam"),
+    ("zh_otp_request", "您的账户已被冻结，请提供验证码以解冻。", "", "sms", "suspicious"),
+    ("ms_bitcoin_fine", "Bayar denda dengan bitcoin dalam masa 24 jam.", "", "sms", "suspicious"),
 ]
 
 LEGIT = [
@@ -254,6 +360,17 @@ LEGIT = [
     ("google_groups_link", "Join our discussion at groups.google.com/g/python-users", "", "message"),
     ("pineapple_shop", "Order fresh fruit at pineapple.com", "", "message"),
     ("display_name_groups", "Meeting notes attached", "Support Groups <help@gmail.com>", "email"),
+    # bare keywords with nothing being asked for (were known false positives)
+    ("bank_otp_notice",
+     "Your Chase verification code is 482913. Chase will never ask for this code. "
+     "If you didn't request it, call 1-800-935-9935.", "", "sms"),
+    ("password_reminder",
+     "Reminder: please reset your password on the intranet before Friday as part of the IT policy.", "", "message"),
+    ("bitcoin_chat", "Did you read that article about bitcoin prices? Crazy week.", "", "message"),
+    ("government_news", "The government announced new holidays. Congratulations to all graduates!", "", "message"),
+    ("ceo_meeting", "Hi team, urgent: the CEO moved the all-hands to 3pm. Please update your calendars.", "", "message"),
+    ("gift_card_birthday", "I got you a gift card for your birthday!", "", "message"),
+    ("zh_bitcoin_news", "比特币今天又涨了。", "", "message"),
 ]
 
 
@@ -267,27 +384,6 @@ def test_scam_corpus(_id, text, sender, channel, minimum):
 def test_legit_corpus(_id, text, sender, channel):
     result = analyze(text, sender=sender, channel=channel)
     assert result["label"] == "low_risk", result
-
-
-# Known false positives. These fail today and are marked xfail(strict=True),
-# so once a fix lands they start passing, the suite fails, and the marker
-# has to be removed. That keeps this list honest.
-KNOWN_FALSE_POSITIVES = [
-    ("bank_otp_notice",
-     "Your Chase verification code is 482913. Chase will never ask for this code. "
-     "If you didn't request it, call 1-800-935-9935."),
-    ("password_reminder",
-     "Reminder: please reset your password on the intranet before Friday as part of the IT policy."),
-    ("bitcoin_chat", "Did you read that article about bitcoin prices? Crazy week."),
-    ("government_news", "The government announced new holidays. Congratulations to all graduates!"),
-    ("ceo_meeting", "Hi team, urgent: the CEO moved the all-hands to 3pm. Please update your calendars."),
-]
-
-
-@pytest.mark.xfail(reason="known false positive, see README 'Known limitations'")
-@pytest.mark.parametrize("_id, text", KNOWN_FALSE_POSITIVES, ids=[s[0] for s in KNOWN_FALSE_POSITIVES])
-def test_known_false_positives(_id, text):
-    assert analyze(text)["label"] == "low_risk"
 
 
 # Known misses: scams that score lower than they should.

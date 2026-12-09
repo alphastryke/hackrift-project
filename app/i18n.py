@@ -21,6 +21,8 @@ REASONS: dict[str, tuple[str, str, str]] = {
     "Asks for sensitive credentials or personal data": ("索取敏感的登录信息或个人资料", "Meminta maklumat log masuk atau data peribadi yang sensitif", "முக்கியமான உள்நுழைவு விவரங்கள் அல்லது தனிப்பட்ட தரவைக் கேட்கிறது"),
     "Pushes you to click, verify or confirm": ("催促你点击链接、验证或确认", "Mendesak anda untuk klik, sahkan atau akui", "கிளிக் செய்ய, சரிபார்க்க அல்லது உறுதிப்படுத்த வற்புறுத்துகிறது"),
     "Requests unusual payment (gift cards, crypto, wire)": ("要求不寻常的付款方式（礼品卡、加密货币、转账）", "Meminta bayaran luar biasa (kad hadiah, kripto, pemindahan wang)", "வழக்கத்திற்கு மாறான கட்டணம் கோருகிறது (பரிசு அட்டைகள், கிரிப்டோ, பணப் பரிமாற்றம்)"),
+    "Mentions passwords, codes or card details": ("提到密码、验证码或银行卡资料", "Menyebut kata laluan, kod atau butiran kad", "கடவுச்சொல், குறியீடு அல்லது அட்டை விவரங்களைக் குறிப்பிடுகிறது"),
+    "Mentions gift cards, crypto or money transfers": ("提到礼品卡、加密货币或转账", "Menyebut kad hadiah, kripto atau pemindahan wang", "பரிசு அட்டைகள், கிரிப்டோ அல்லது பணப் பரிமாற்றத்தைக் குறிப்பிடுகிறது"),
     "Prize, lottery or free-money lure": ("以奖品、彩票或免费钱财为诱饵", "Umpan hadiah, loteri atau wang percuma", "பரிசு, லாட்டரி அல்லது இலவசப் பணம் என ஆசை காட்டுகிறது"),
     "Claims to be an authority or company": ("冒充官方机构或公司", "Mendakwa sebagai pihak berkuasa atau syarikat", "அதிகார அமைப்பு அல்லது நிறுவனம் எனக் கூறிக்கொள்கிறது"),
     "Asks you to keep it secret or not tell anyone": ("要求你保密，不要告诉任何人", "Meminta anda merahsiakannya atau tidak memberitahu sesiapa", "ரகசியமாக வைக்கச் சொல்கிறது, யாரிடமும் சொல்ல வேண்டாம் என்கிறது"),
