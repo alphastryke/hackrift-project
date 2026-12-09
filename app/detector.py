@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass, asdict
 from urllib.parse import urlparse
 
-DETECTOR_VERSION = "rules-4.0"
+DETECTOR_VERSION = "rules-5.1"
 
 # Four risk tiers: (minimum score, label). Spam and harmful are content classes that can
 # override the tier name (see analyze()), but the score always maps to a tier.
@@ -268,6 +268,8 @@ def analyze_url(raw: str) -> list[Flag]:
         flags.append(Flag("link", 0.5, "Punycode domain (possible lookalike characters)", raw))
     if "@" in (p.netloc or ""):
         flags.append(Flag("link", 0.5, "URL contains '@' to disguise the real host", raw))
+    if gov_lookalike(host):
+        flags.append(Flag("link", 0.55, "Domain pretends to be a Singapore government site but isn't a .gov.sg address", raw))
     if WHATSAPP_LOOKALIKE.search(host) and reg not in {"whatsapp.com", "whatsapp.net", "wa.me"}:
         flags.append(Flag("chat_push", 0.25, "Link opens a WhatsApp chat through a third-party site, not an official WhatsApp address", raw))
     if tld in RISKY_TLDS:
@@ -446,6 +448,130 @@ def _ev(x) -> str:
     return x if isinstance(x, str) else x.group(0)
 
 
+# ---------------------------------------------------------------------------
+# Singapore government impersonation, and social-engineering openers
+# (wrong number / romance / investment pitch / "Hi Mum" / boss).
+# Official government sites end in .gov.sg and government SMS comes from the "gov.sg" sender ID.
+# ---------------------------------------------------------------------------
+GOV_AGENCY_RE = re.compile(
+    r"(?i:\b(singpass|myinfo|cpf( board)?|iras|inland revenue|immigration (and|&) checkpoints|ministry of (manpower|health|finance|home affairs|education|law)"
+    r"|land transport authority|monetary authority|singapore police( force)?|traffic police|singapore customs|singapore courts?|state courts|govtech"
+    r"|gov\.sg|government of singapore|singapore government|medisave|medishield|work ?pass|income tax)\b)"
+    r"|(?-i:\b(IRAS|CPF|ICA|MOM|HDB|LTA|MAS|SPF|MOH|SCDF|CDC|NDR|CPFB)\b)")
+GOV_ACTION_RE = re.compile(r"(?i)\b(payouts?|refunds?|rebates?|grants?|subsid\w*|vouchers?|handouts?|relief|claim|overdue|fines?|penalty|summons|warrant|investigation|suspend\w*|expire\w*|verify|unclaimed|eligible|entitled|allowance|arrears|outstanding|unpaid)\b")
+GOV_PAYOUT_RE = re.compile(
+    r"(?i)\b(government|govt|gov|sg60|cdc|gst|assurance package|cost[- ]of[- ]living|u-save|silver support|workfare|tax) (payouts?|rebates?|grants?|subsid(y|ies)|vouchers?|handouts?|relief|refunds?|support|package|credits?)\b"
+    r"|\b(payouts?|rebates?|refunds?|vouchers?|grants?) (from|by) (the )?(government|iras|cpf|ica|mom|hdb)\b"
+    r"|\b(you (are|have been) (eligible|selected|entitled) (for|to)|unclaimed (money|cash|funds|payouts?|refunds?)|claim your (payouts?|refunds?|rebates?|vouchers?|grants?))\b")
+GOV_ML_RE = re.compile(r"政府(补贴|津贴|援助|回扣)|退税|公积金局|税务局|新加坡政府|新加坡警察|移民与关卡局|领取(补贴|津贴|退款)|bantuan kerajaan|rebat kerajaan|bayaran balik cukai|lembaga cpf|kerajaan singapura|tuntut (bantuan|rebat|baucar)|அரசு (உதவி|மானியம்)|வரி திருப்பி|சிங்கப்பூர் அரசு", re.I)
+GOV_STRONG_TOKENS = {"singpass", "iras", "cpf", "cpfboard", "scdf", "govtech", "myinfo", "sgpass", "govsg"}
+GOV_AGENCY_TOKENS = {"mom", "ica", "lta", "hdb", "mas", "moh", "spf", "police", "court", "courts", "immigration", "customs"}
+GOV_REGION_TOKENS = {"sg", "singapore", "gov", "govt", "govsg"}
+GOV_ACTION_TOKENS = {"refund", "payout", "claim", "voucher", "rebate", "grant", "verify", "login", "update", "fine", "summons"}
+
+
+def is_official_gov_host(host: str) -> bool:
+    host = host.lower().strip(".")
+    return host == "gov.sg" or host.endswith(".gov.sg")
+
+
+def gov_lookalike(host: str) -> bool:
+    """True for a site that dresses up as a Singapore government site but is not on .gov.sg."""
+    host = host.lower().strip(".")
+    if is_official_gov_host(host):
+        return False
+    tokens = set(re.split(r"[.\-_]", host))
+    return bool(
+        "gov.sg" in host or re.search(r"gov[-_.]?sg", host)
+        or tokens & GOV_STRONG_TOKENS
+        or (tokens & GOV_AGENCY_TOKENS and tokens & GOV_REGION_TOKENS)
+        or (tokens & GOV_REGION_TOKENS and tokens & GOV_ACTION_TOKENS)
+    )
+
+
+FAMILY_GREET_RE = re.compile(r"(?i)^\W*(hi|hello|hey|dear|hallo)?[\s,]*(mum|mom|mummy|mommy|mama|ma|dad|daddy|papa|pa|son|daughter|grandma|granny|auntie|aunty|uncle|bro|sis)\b")
+NEWNUM_RE = re.compile(r"(?i)\b(new (phone )?number|changed (my )?(phone )?number|(lost|dropped|broke|cracked|damaged|spoilt|smashed) (my )?phone|phone (is |got |was )?(broken|stolen|lost|damaged|spoilt|died|dead)|this is my new|saved (my|this) (new )?number)\b")
+MONEYASK_RE = re.compile(r"(?i)\b(help me (to )?(pay|transfer|send)|need (some )?money|can you (help|pay|transfer|lend)|please (transfer|send|pay)|(transfer|send|lend) me (some )?(money|cash|\$)|buy (me )?(some )?(gift ?cards?|vouchers?))")
+EXPLAIN_LATER_RE = re.compile(r"(?i)(explain later|can'?t (talk|call|speak) now|no time to explain|will tell you later|don'?t call|can'?t pick up)")
+FAMILY_ML_RE = re.compile(r"(妈|爸|妈妈|爸爸)[，,]?.{0,15}(新号码|换(了)?号码|手机(坏|丢|掉)了).{0,30}(转|汇|借|钱)|我换(了)?手机号|新号码.{0,20}(转账|汇款|借钱)|(mak|ayah|ibu|bapa|abah)[,]?.{0,30}(nombor baru|telefon (rosak|hilang|jatuh)).{0,40}(wang|pindah|tolong)|(அம்மா|அப்பா).{0,30}(புதிய எண்|தொலைபேசி (உடைந்த|தொலைந்த)).{0,40}(பணம்|அனுப்ப)", re.I)
+BOSS_RE = re.compile(r"(?i)(it'?s|this is) your (boss|manager|ceo|director|supervisor)|(i'?m|am) in a meeting.{0,60}(gift ?cards?|vouchers?|transfer|urgent)|\b(ceo|boss|director|manager)\b.{0,60}(gift ?cards?|vouchers?|urgent (task|favou?r|payment|transfer))|need you to (buy|purchase) (some )?(gift ?cards?|vouchers?)")
+WRONG_NUMBER_RE = re.compile(
+    r"(?i)\bwrong number\b|\b(is|are) (this|you) (?-i:[A-Z][a-z]+)\s?\?|\bsorry,? (i think )?(i )?(have|got|texted|messaged|dialled|dialed) (the )?wrong (number|person|chat|contact|recipient)\b|\bdid i (text|message|call) the wrong (number|person)\b"
+    r"|打错(了)?(电话|号码)?|发错(了)?(信息|号码)?|salah nombor|தவறான எண்")
+INVEST_PITCH_RE = re.compile(
+    r"(?i)\b(i|we) (make|earn|made|earned) (a )?(profit|money|income)s? (every ?day|daily|weekly|monthly)\b"
+    r"|\b(show|teach|help|guide) you (how )?(to )?(make|earn|invest|trade)\b|\b(my|our) (uncle|aunt|auntie|teacher|mentor|friend|boss) (is|works as) an? (analyst|trader|investor)\b"
+    r"|\b(profit|profits) every ?day\b|\bdaily profits?\b|\b(crypto|forex|gold|stock) (trading|signals|investment)\b|\b(trading|investment) platform\b"
+    r"|我是(投资人|基金经理|分析师)|每天(都)?赚|带你(赚钱|投资)|教你(赚钱|炒股|投资)|saya (seorang )?pelabur|untung setiap hari|நான் ஒரு முதலீட்டாளர்|தினமும் லாபம்")
+ROMANCE_RE = re.compile(
+    r"(?i)\byou seem (nice|sweet|kind|lovely|interesting|friendly|like a (good|nice) person)\b|\bnice to meet you\b|\blet'?s (be )?(friends|chat|talk|get to know)\b|\bcan we (be )?(friends|chat|talk)\b"
+    r"|\bwhere (are|r) you from\b|\bi('m| am) (a )?(widow|widower|divorced|lonely)\b|\b(beautiful|handsome|gorgeous) (photo|picture|smile|profile)\b|\bsweetheart\b"
+    r"|\bsend (me )?(your|a) (photo|picture|selfie)\b|\b(military|soldier|doctor|engineer|oil rig) (overseas|abroad)\b"
+    r"|你(看起来|好像)(很)?(好|善良|友善)|交个朋友|我很孤独|awak nampak (baik|manis)|jadi kawan|saya kesepian|நீங்கள் நல்லவர்|நண்பர்களாக")
+
+
+INVESTOR_ID_RE = re.compile(r"(?i)\bi('m| am) an? (investor|trader|fund manager|analyst|crypto trader|forex trader)\b")
+PROFIT_WORDS_RE = re.compile(r"(?i)\b(profits?|returns?|earn|make money|income)\b")
+CLAIM_VERB_RE = re.compile(r"(?i)\b(claim|click|register|verify|confirm|log ?in|apply now|eligible|entitled|selected|expires?|before \d)\b")
+
+
+def _social_engineering_flags(raw_text: str, full: str, urls: list[str], body_phones: list[str]) -> list[Flag]:
+    """Government impersonation and the 'stranger / family / boss' openers."""
+    out: list[Flag] = []
+    # --- government
+    payout = GOV_PAYOUT_RE.search(full) or GOV_ML_RE.search(full)
+    if payout and not (urls or body_phones or CLAIM_VERB_RE.search(full) or GOV_ML_RE.search(full)):
+        payout = None            # a news-style mention of a scheme is not a claim request
+    agency = GOV_AGENCY_RE.search(full)
+    gov_claim = False
+    if payout:
+        out.append(Flag("gov_impersonation", 0.35, "Offers a government payout, rebate or voucher you must claim", payout.group(0)))
+        gov_claim = True
+    if agency and (urls or body_phones) and GOV_ACTION_RE.search(full):
+        out.append(Flag("gov_impersonation", 0.3, "Claims to be from a Singapore government agency", agency.group(0)))
+        gov_claim = True
+    if gov_claim:
+        outside = [u for u in urls if not _is_gov_url(u)]
+        if outside:
+            out.append(Flag("link", 0.4, "Claims to be from the government but links to a site that isn't .gov.sg", outside[0]))
+    # --- stranger openers
+    m = WRONG_NUMBER_RE.search(full)
+    if m:
+        out.append(Flag("wrong_number", 0.3, "Opens like a 'wrong number' message to start a conversation with a stranger", m.group(0)))
+    m = INVEST_PITCH_RE.search(full)
+    if not m:
+        ident = INVESTOR_ID_RE.search(full)
+        if ident and (PROFIT_WORDS_RE.search(full) or WRONG_NUMBER_RE.search(full) or ROMANCE_RE.search(full)):
+            m = ident
+    if m:
+        out.append(Flag("too_good", 0.35, "Stranger offers to show you how to profit from investing", m.group(0)))
+    m = ROMANCE_RE.search(full)
+    if m:
+        out.append(Flag("romance", 0.2, "Stranger builds quick friendliness or closeness (romance-scam pattern)", m.group(0)))
+    # --- family / boss impersonation
+    fam = FAMILY_GREET_RE.search(raw_text[:60])
+    newnum, money, later = NEWNUM_RE.search(full), MONEYASK_RE.search(full), EXPLAIN_LATER_RE.search(full)
+    fam_ml = FAMILY_ML_RE.search(full)
+    if (newnum and money) or fam_ml:
+        out.append(Flag("family_impersonation", 0.7, "Pretends to be a family member on a new number and asks for money", (newnum or fam_ml or money).group(0)))
+    elif fam and money:
+        out.append(Flag("family_impersonation", 0.45, "Pretends to be a family member on a new number and asks for money", money.group(0)))
+    elif fam and newnum and later:
+        out.append(Flag("family_impersonation", 0.4, "Pretends to be a family member on a new number and asks for money", newnum.group(0)))
+    m = BOSS_RE.search(full)
+    if m:
+        out.append(Flag("impersonation", 0.5, "Pretends to be a boss or colleague and asks for urgent payments or gift cards", m.group(0)))
+    return out
+
+
+def _is_gov_url(u: str) -> bool:
+    try:
+        host = (urlparse(u if re.match(r"(?i)https?://", u) else "http://" + u).hostname or "")
+    except ValueError:
+        return False
+    return is_official_gov_host(host)
+
+
 def _sale_match(full: str):
     return re.search(SALE_INTENT, full, re.I) or re.search(SALE_INTENT_ML, full, re.I)
 
@@ -588,6 +714,9 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
     if topic_hits.keys() & {"illegal", "vapes", "counterfeit"} and sale:
         flags.append(Flag("illegal_sale", 0.6, "Offers or seeks to sell illegal or banned goods", _ev(sale)))
 
+    # government impersonation + stranger / family / boss openers
+    flags.extend(_social_engineering_flags(text, full, urls, body_phones))
+
     # a business-style offer that only gives a personal WhatsApp / mobile number: no company, licence or website
     risky_offer = bool(promo_hits) or bool(topic_hits.keys() & {"gambling", "lending", "counterfeit", "illegal", "vapes", "adult"})
     personal_phone = any(phone_origin(p_) == "foreign" or re.sub(r"\D", "", p_)[-8:][:1] in {"8", "9"} for p_ in body_phones)
@@ -637,7 +766,10 @@ ADVICE = {
     "harmful_2": "Report it to your local authority (in Singapore, the Health Sciences Authority for vapes, or the police).",
     "spam": "This looks like promotional spam. If you didn't ask for it, don't click or reply, and check any company is genuinely licensed before sharing details. Block the sender and delete it.",
     "obfuscation": "Odd spellings like L0CAL are used to slip past spam filters. Honest businesses rarely write this way.",
-    "report": "Report it to the police or through the ScamShield app (scamshield.gov.sg), then delete it.",
+    "report": "Call the ScamShield helpline 1799 to check, report it through the ScamShield app or to the police, then delete it.",
+    "gov": "Singapore government agencies send SMS only from the 'gov.sg' sender ID, never ask you to reply or open a link that isn't .gov.sg, and never ask for your Singpass, OTP or bank details or a money transfer. Check with the agency through its official website, or call the ScamShield helpline 1799.",
+    "family": "Verify before you send money: call the person on their old number, or ask a question only they can answer. Be wary of any 'new number' message that asks for money, especially if they say they can't talk.",
+    "stranger": "Don't keep chatting with strangers who message you out of the blue and steer the talk to investing or money. Never invest through a platform or link a stranger gives you, and never send money to someone you haven't met.",
 }
 
 
@@ -655,6 +787,12 @@ def _advice_ids(label: str, flags: list[Flag], topics: list[str] | None = None) 
         ids.append("payment")
     if cats & {"caller_id", "callback", "sender", "overseas_number"}:
         ids.append("callback")
+    if "gov_impersonation" in cats:
+        ids.append("gov")
+    if "family_impersonation" in cats:
+        ids.append("family")
+    if cats & {"wrong_number", "romance"} or any(f.reason.startswith("Stranger offers") for f in flags):
+        ids.append("stranger")
     if "too_good" in cats:
         ids.append("too_good")
     if "unverified_business" in cats:
