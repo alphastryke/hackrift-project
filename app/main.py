@@ -14,7 +14,28 @@ from .samples import SAMPLES, is_sample
 from . import transcribe
 
 MAX_AUDIO_BYTES = 25 * 1024 * 1024
-AUDIO_SUFFIXES = {".wav", ".mp3", ".m4a", ".mp4", ".ogg", ".oga", ".opus", ".webm", ".flac", ".aac", ".amr", ".3gp"}
+AUDIO_SUFFIXES = {".wav", ".mp3", ".m4a", ".mp4", ".ogg", ".oga", ".opus", ".webm", ".flac", ".aac", ".amr", ".3gp", ".waptt"}
+
+
+def sniff_audio_suffix(data: bytes) -> str | None:
+    """Recognise common audio containers from their first bytes (for files with no or an unusual extension,
+    such as a WhatsApp voice note saved without '.opus')."""
+    head = data[:16]
+    if head[:4] == b"OggS":
+        return ".ogg"                       # WhatsApp voice notes: Opus audio in an Ogg container
+    if head[:4] == b"RIFF" and head[8:12] == b"WAVE":
+        return ".wav"
+    if head[:4] == b"fLaC":
+        return ".flac"
+    if head[:5] == b"#!AMR":
+        return ".amr"
+    if head[4:8] == b"ftyp":
+        return ".m4a"                       # MP4 family: m4a, mp4, 3gp
+    if head[:4] == b"\x1a\x45\xdf\xa3":
+        return ".webm"
+    if head[:3] == b"ID3" or (len(head) > 1 and head[0] == 0xFF and (head[1] & 0xE0) == 0xE0):
+        return ".mp3"
+    return None
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
 
@@ -59,13 +80,16 @@ def samples():
 async def _read_audio(file: UploadFile) -> tuple[bytes, str]:
     """Validate an upload and return its bytes and extension."""
     suffix = Path(file.filename or "").suffix.lower()
-    if suffix not in AUDIO_SUFFIXES:
-        raise HTTPException(415, f"Unsupported file type '{suffix}'. Use one of: {', '.join(sorted(AUDIO_SUFFIXES))}")
     data = await file.read(MAX_AUDIO_BYTES + 1)
     if len(data) > MAX_AUDIO_BYTES:
         raise HTTPException(413, "Audio file too large (max 25 MB).")
     if not data:
         raise HTTPException(400, "Empty file.")
+    if suffix not in AUDIO_SUFFIXES:
+        suffix = sniff_audio_suffix(data) or ""
+        if not suffix:
+            raise HTTPException(415, "Unsupported file type. WhatsApp voice notes (.opus, .ogg) and most audio files "
+                                     f"are fine: {', '.join(sorted(AUDIO_SUFFIXES))}")
     return data, suffix
 
 

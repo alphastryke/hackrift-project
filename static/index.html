@@ -70,7 +70,7 @@
       <div class="row">
         <button id="listen" type="button"></button>
         <label class="btn" for="audio" data-i18n="upload"></label>
-        <input id="audio" type="file" accept="audio/*,.amr,.3gp" hidden>
+        <input id="audio" type="file" accept="audio/*,.opus,.ogg,.oga,.m4a,.aac,.amr,.3gp,.waptt,.wav,.mp3,.flac,.webm,.mp4" hidden>
       </div>
       <div id="status"></div>
       <button class="primary" id="go" data-i18n="analyze"></button>
@@ -97,7 +97,7 @@ const I18N = {
   "listen": "🎙 Listen to call",
   "stop": "⏹ Stop listening",
   "upload": "📁 Upload recording",
-  "tip": "Tip: for a live call, put it on speakerphone and click \"Listen to call\".",
+  "tip": "Tip: for a live call, put it on speakerphone and click \"Listen to call\". Upload accepts WhatsApp voice notes (.opus / .ogg).",
   "analyze": "Analyze",
   "placeholder": "Results will appear here.",
   "h_warnings": "Content warnings",
@@ -198,7 +198,7 @@ const I18N = {
   "listen": "🎙 监听通话",
   "stop": "⏹ 停止监听",
   "upload": "📁 上传录音",
-  "tip": "提示：如果是正在进行的通话，请开启免提，然后点击“监听通话”。",
+  "tip": "提示：如果是正在进行的通话，请开启免提，然后点击“监听通话”。 上传支持 WhatsApp 语音消息（.opus / .ogg）。",
   "analyze": "分析",
   "placeholder": "结果会显示在这里。",
   "h_warnings": "内容警告",
@@ -299,7 +299,7 @@ const I18N = {
   "listen": "🎙 Dengar panggilan",
   "stop": "⏹ Berhenti mendengar",
   "upload": "📁 Muat naik rakaman",
-  "tip": "Petua: untuk panggilan langsung, hidupkan pembesar suara dan klik \"Dengar panggilan\".",
+  "tip": "Petua: untuk panggilan langsung, hidupkan pembesar suara dan klik \"Dengar panggilan\". Muat naik menyokong nota suara WhatsApp (.opus / .ogg).",
   "analyze": "Analisis",
   "placeholder": "Keputusan akan dipaparkan di sini.",
   "h_warnings": "Amaran kandungan",
@@ -400,7 +400,7 @@ const I18N = {
   "listen": "🎙 அழைப்பைக் கேள்",
   "stop": "⏹ கேட்பதை நிறுத்து",
   "upload": "📁 பதிவைப் பதிவேற்று",
-  "tip": "குறிப்பு: நேரடி அழைப்பாக இருந்தால், ஸ்பீக்கர்போனில் வைத்து \"அழைப்பைக் கேள்\" என்பதைக் கிளிக் செய்யவும்.",
+  "tip": "குறிப்பு: நேரடி அழைப்பாக இருந்தால், ஸ்பீக்கர்போனில் வைத்து \"அழைப்பைக் கேள்\" என்பதைக் கிளிக் செய்யவும். பதிவேற்றம் WhatsApp குரல் செய்திகளை (.opus / .ogg) ஆதரிக்கிறது.",
   "analyze": "பகுப்பாய்வு செய்",
   "placeholder": "முடிவுகள் இங்கே தோன்றும்.",
   "h_warnings": "உள்ளடக்க எச்சரிக்கைகள்",

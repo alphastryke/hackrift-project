@@ -30,7 +30,8 @@ Open http://localhost:8000.
   - **Browser mode** (default, Chrome or Edge): uses the browser's online speech service, so audio goes to the browser vendor.
   - **Private server mode** (tick "Transcribe on this server"): records 6-second segments and transcribes them on this machine with Whisper, so no online speech service is used. It needs `python -m app.install_audio`.
   - If browser mode fails with **"Speech error: network"** (the speech service can't be reached), the page switches to server mode automatically when it is installed. Common causes of the network error: no internet or a firewall/VPN/school network blocking it, or a browser without Google's speech service (Brave, Chromium builds, Firefox). Chrome or Edge on a normal connection works.
-- **Upload recording:** upload WAV, MP3, M4A, OGG, FLAC, AMR and similar files (25 MB max). The server transcribes them locally with faster-whisper (`/api/analyze-audio`; short live segments use `/api/transcribe`, which analyses and stores nothing) and runs the same detector. `POST /api/analyze-audio` (multipart: `file`, optional `sender`).
+- **Upload recording:** upload WAV, MP3, M4A, OGG/OPUS, FLAC, AMR, WEBM and similar files (25 MB max). **WhatsApp voice notes work**: they are Opus audio in an Ogg container (`.opus`, `.ogg`, or older `.waptt`). Files with a missing or wrong extension are recognised from their content. The server transcribes them locally with faster-whisper (`/api/analyze-audio`; short live segments use `/api/transcribe`, which analyses and stores nothing) and runs the same detector. `POST /api/analyze-audio` (multipart: `file`, optional `sender`).
+  - To get a voice note out of WhatsApp (steps vary by phone): on a phone, press and hold the voice note, then choose Share or Forward and save it to Files/Drive; on WhatsApp Web or Desktop, use the download option on the voice note. Then use **Upload recording**.
 
 ## Languages (English, 中文, Bahasa Melayu, தமிழ்)
 
