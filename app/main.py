@@ -94,9 +94,13 @@ async def _read_audio(file: UploadFile) -> tuple[bytes, str]:
     return data, suffix
 
 
-async def _transcribe_upload(data: bytes, suffix: str) -> str:
+def _clean_language(language: str) -> str | None:
+    return language if language in transcribe.ALLOWED_LANGUAGES else None      # None = detect it
+
+
+async def _transcribe_upload(data: bytes, suffix: str, language: str = "auto") -> tuple[str, str]:
     try:
-        return await run_in_threadpool(transcribe.transcribe_bytes, data, suffix)
+        return await run_in_threadpool(transcribe.transcribe_bytes, data, suffix, _clean_language(language))
     except transcribe.TranscriptionUnavailable as e:
         raise HTTPException(503, str(e))
     except Exception as e:
@@ -113,10 +117,11 @@ def audio_status():
 
 
 @app.post("/api/transcribe")
-async def transcribe_only(file: UploadFile = File(...)):
+async def transcribe_only(file: UploadFile = File(...), language: str = Form("auto")):
     """Transcribe a short audio segment (live listening on the server). Nothing is analysed or stored here."""
     data, suffix = await _read_audio(file)
-    return {"text": await _transcribe_upload(data, suffix)}
+    text, lang = await _transcribe_upload(data, suffix, language)
+    return {"text": text, "language": lang}
 
 
 @app.post("/api/analyze-audio")
@@ -125,10 +130,11 @@ async def analyze_audio(
     sender: str = Form("", max_length=320),
     channel: str = Form("call"),
     lang: str = Form("en"),
+    language: str = Form("auto"),
 ):
     """Transcribe an uploaded recording, then run the normal detector on the transcript."""
     data, suffix = await _read_audio(file)
-    text = await _transcribe_upload(data, suffix)
+    text, spoken = await _transcribe_upload(data, suffix, language)
     if not text:
         raise HTTPException(422, "No speech detected in the recording.")
     if channel not in {"message", "sms", "email", "call"}:
@@ -139,6 +145,7 @@ async def analyze_audio(
         source="audio_upload", audio_type=suffix))
     result = i18n.localize(result, lang)
     result["transcript"] = text
+    result["language"] = spoken
     return result
 
 

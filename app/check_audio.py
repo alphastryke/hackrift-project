@@ -36,7 +36,8 @@ def main(argv: list[str]) -> int:
         return 1
     try:
         print("Transcribing (the first run downloads the model)...")
-        print("Text:", transcribe.transcribe_bytes(data) or "(no speech found)")
+        text, lang = transcribe.transcribe_bytes(data)
+        print(f"Language used: {lang}\nText:", text or "(no speech found)")
     except Exception as e:  # noqa: BLE001
         print(f"Transcription FAILED: {type(e).__name__}: {e}")
         return 1

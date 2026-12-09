@@ -47,6 +47,29 @@ def _get_model():
     return _model
 
 
+# Whisper picks from ~99 languages. Short or accented English is often mistaken for Malay or Indonesian,
+# and the "transcript" then comes out as Malay. So detection is limited to the languages this app supports,
+# and English wins unless another language is clearly ahead.
+ALLOWED_LANGUAGES = ("en", "zh", "ms", "ta")
+LANGUAGE_ALIASES = {"id": "ms", "jw": "ms", "su": "ms", "yue": "zh"}   # Indonesian/Javanese/Sundanese ~ Malay, Cantonese ~ Chinese
+ENGLISH_BIAS = 2.5          # another language must score 2.5x English to override it
+
+
+def choose_language(probs: list[tuple[str, float]]) -> str:
+    """Pick the spoken language from Whisper's per-language probabilities."""
+    scores: dict[str, float] = {}
+    for lang, p in probs:
+        lang = LANGUAGE_ALIASES.get(lang, lang)
+        if lang in ALLOWED_LANGUAGES:
+            scores[lang] = scores.get(lang, 0.0) + float(p)
+    if not scores:
+        return "en"
+    best = max(scores, key=scores.get)
+    if best != "en" and scores.get("en", 0.0) * ENGLISH_BIAS >= scores[best]:
+        return "en"
+    return best
+
+
 def _as_list(x) -> list:
     return list(x) if isinstance(x, (list, tuple)) else ([] if x is None else [x])
 
@@ -73,10 +96,19 @@ def decode_audio(data: bytes):
     return np.concatenate(chunks).astype(np.float32) / 32768.0
 
 
-def transcribe_bytes(data: bytes, suffix: str = ".wav") -> str:
+def transcribe_bytes(data: bytes, suffix: str = ".wav", language: str | None = None) -> tuple[str, str]:
+    """Transcribe audio. `language` is en / zh / ms / ta, or None / "auto" to detect it. Returns (text, language)."""
     model = _get_model()
     audio = decode_audio(data)
-    segments, _info = model.transcribe(audio, vad_filter=vad_available())
+    lang = language if language in ALLOWED_LANGUAGES else None
+    if lang is None:
+        try:
+            _lang, _p, probs = model.detect_language(audio, vad_filter=False)
+        except Exception:        # e.g. an English-only model
+            probs = []
+        lang = choose_language(probs)
+    extra = {"initial_prompt": "以下是普通话的句子。"} if lang == "zh" else {}   # nudges Whisper to write Simplified Chinese
+    segments, _info = model.transcribe(audio, language=lang, task="transcribe", vad_filter=vad_available(), **extra)
     # Whisper invents text ("Thank you.") on silence; drop segments it is unsure contain speech.
     kept = [s.text.strip() for s in segments if getattr(s, "no_speech_prob", 0) < 0.6 and getattr(s, "avg_logprob", 0) > -1.5]
-    return " ".join(kept).strip()
+    return " ".join(kept).strip(), lang

@@ -67,6 +67,8 @@
       <input id="subject">
       <label data-i18n="message"></label>
       <textarea id="text" data-i18n-ph="message_ph"></textarea>
+      <label data-i18n="spoken_lang"></label>
+      <select id="speechLang"><option value="auto" data-i18n="lang_auto"></option><option value="en">English</option><option value="zh">中文</option><option value="ms">Bahasa Melayu</option><option value="ta">தமிழ்</option></select>
       <label class="check"><input type="checkbox" id="serverMode"> <span data-i18n="server_mode"></span></label>
       <div class="row">
         <button id="listen" type="button"></button>
@@ -124,6 +126,8 @@ const I18N = {
   "audio_unavailable": "On-server transcription is not installed.",
   "segment_error": "Could not transcribe a segment",
   "need_text": "Type or paste a message first",
+  "spoken_lang": "Spoken language (what the speaker says)",
+  "lang_auto": "Auto-detect (English preferred)",
   "mic_denied": "Microphone permission denied.",
   "speech_error": "Speech error",
   "l_harmful": "ILLEGAL / HARMFUL CONTENT",
@@ -174,6 +178,8 @@ const I18N = {
   "c_wrong_number": "Wrong-number opener",
   "c_romance": "Romance pattern",
   "c_family_impersonation": "Family impersonation",
+  "c_hostage_scam": "Fake kidnapping",
+  "s_hostage_call": "Call: hostage scam",
   "s_gov_payout": "Gov payout scam",
   "s_call_locked": "Call: account locked",
   "s_call_police": "Call: police scam",
@@ -228,6 +234,8 @@ const I18N = {
   "audio_unavailable": "尚未安装本服务器转写功能。",
   "segment_error": "有一段无法转写",
   "need_text": "请先输入或粘贴信息",
+  "spoken_lang": "说话语言（对方说的语言）",
+  "lang_auto": "自动检测（优先英语）",
   "mic_denied": "麦克风权限被拒绝。",
   "speech_error": "语音识别错误",
   "l_harmful": "非法／有害内容",
@@ -278,6 +286,8 @@ const I18N = {
   "c_wrong_number": "打错号码开场",
   "c_romance": "感情诈骗手法",
   "c_family_impersonation": "冒充家人",
+  "c_hostage_scam": "假绑架",
+  "s_hostage_call": "电话：绑架骗局",
   "s_gov_payout": "政府补贴骗局",
   "s_call_locked": "电话：账户被锁",
   "s_call_police": "电话：冒充警察",
@@ -332,6 +342,8 @@ const I18N = {
   "audio_unavailable": "Penyalinan di pelayan belum dipasang.",
   "segment_error": "Tidak dapat menyalin satu segmen",
   "need_text": "Taip atau tampal mesej dahulu",
+  "spoken_lang": "Bahasa pertuturan (bahasa yang dituturkan)",
+  "lang_auto": "Kesan automatik (utamakan Inggeris)",
   "mic_denied": "Kebenaran mikrofon ditolak.",
   "speech_error": "Ralat pertuturan",
   "l_harmful": "KANDUNGAN HARAM / MEMBAHAYAKAN",
@@ -382,6 +394,8 @@ const I18N = {
   "c_wrong_number": "Pembuka 'salah nombor'",
   "c_romance": "Corak penipuan cinta",
   "c_family_impersonation": "Menyamar ahli keluarga",
+  "c_hostage_scam": "Penculikan palsu",
+  "s_hostage_call": "Panggilan: penipuan penculikan",
   "s_gov_payout": "Penipuan bayaran kerajaan",
   "s_call_locked": "Panggilan: akaun dikunci",
   "s_call_police": "Panggilan: penipuan polis",
@@ -436,6 +450,8 @@ const I18N = {
   "audio_unavailable": "சர்வரில் எழுத்தாக்கம் நிறுவப்படவில்லை.",
   "segment_error": "ஒரு பகுதியை எழுத்தாக்க முடியவில்லை",
   "need_text": "முதலில் செய்தியை உள்ளிடவும் அல்லது ஒட்டவும்",
+  "spoken_lang": "பேசும் மொழி (பேசுபவர் பேசும் மொழி)",
+  "lang_auto": "தானாகக் கண்டறி (ஆங்கிலத்திற்கு முன்னுரிமை)",
   "mic_denied": "மைக்ரோஃபோன் அனுமதி மறுக்கப்பட்டது.",
   "speech_error": "பேச்சு பிழை",
   "l_harmful": "சட்டவிரோத / தீங்கான உள்ளடக்கம்",
@@ -486,6 +502,8 @@ const I18N = {
   "c_wrong_number": "'தவறான எண்' தொடக்கம்",
   "c_romance": "காதல் மோசடி முறை",
   "c_family_impersonation": "குடும்ப ஆள்மாறாட்டம்",
+  "c_hostage_scam": "போலி கடத்தல்",
+  "s_hostage_call": "அழைப்பு: கடத்தல் மோசடி",
   "s_gov_payout": "அரசு உதவித்தொகை மோசடி",
   "s_call_locked": "அழைப்பு: கணக்கு முடக்கம்",
   "s_call_police": "அழைப்பு: காவல்துறை மோசடி",
@@ -532,7 +550,7 @@ function setStatusRaw(text) { statusKey = null; $('status').textContent = text; 
 $('lang').onchange = () => {
   LANG = $('lang').value; localStorage.setItem('lang', LANG);
   applyStatic();
-  if (lastReq && !listening) postAnalyze(lastReq, false).then(d => d && render(d, lastReq.subject ? lastReq.subject + '\n' + lastReq.text : lastReq.text));
+  if (lastReq && !listening) { const seq = ++renderSeq, req = lastReq; postAnalyze(req, false).then(d => { if (d && seq === renderSeq) render(d, req.subject ? req.subject + '\n' + req.text : req.text); }); }
 };
 
 // ---- rendering ----
@@ -562,7 +580,7 @@ function render(d, body) {
     <h3>${t('h_todo')}</h3><ul>${d.advice.map(a => `<li>${esc(a)}</li>`).join('')}</ul>
     <h3>${d.transcript ? t('h_transcript') : t('h_highlight')}</h3><div id="highlight">${highlight(body, d.flags)}</div>`;
 }
-let busy = false;
+let busy = false, renderSeq = 0, epoch = 0;   // epoch changes whenever the user starts an analysis themselves   // renderSeq: a slow, older analysis must never overwrite a newer result
 // The Analyze button stays disabled until there is message text, so empty rows never reach the database.
 function refreshGo() {
   const empty = !$('text').value.trim();
@@ -578,10 +596,11 @@ async function postAnalyze(body, save, extra) {
 }
 async function analyze() {
   if (!$('text').value.trim()) { refreshGo(); return; }
-  busy = true; refreshGo();
+  epoch++; busy = true; refreshGo();
   try {
-    const body = currentBody(); lastReq = body;
-    render(await postAnalyze(body, true), body.subject + (body.subject ? '\n' : '') + body.text);
+    const body = currentBody(); lastReq = body; const seq = ++renderSeq;
+    const data = await postAnalyze(body, true);
+    if (seq === renderSeq) render(data, body.subject + (body.subject ? '\n' : '') + body.text);
   } catch(e) { $('result').innerHTML = `<div class="empty">${t('error')}: ${esc(e.message)}</div>`; }
   busy = false; refreshGo();
 }
@@ -593,7 +612,7 @@ $('audio').onchange = async () => {
   busy = true; refreshGo();
   try {
     const fd = new FormData();
-    fd.append('file', f); fd.append('sender', $('sender').value); fd.append('channel', 'call'); fd.append('lang', LANG);
+    fd.append('file', f); fd.append('sender', $('sender').value); fd.append('channel', 'call'); fd.append('lang', LANG); fd.append('language', spokenLang());
     const r = await fetch('/api/analyze-audio', {method:'POST', body:fd});
     const d = await r.json();
     if (!r.ok) throw new Error(d.detail || ('Server error ' + r.status));
@@ -615,6 +634,9 @@ const SEGMENT_MS = 6000;
 let rec = null, listening = false, finalText = '', timer = null, fallingBack = false;
 let mediaStream = null, segRec = null, serverActive = false, inflight = 0, audioInfo = null;
 
+// Spoken language (what the speaker says), separate from the page language. "auto" lets Whisper detect it,
+// restricted to en/zh/ms/ta with English preferred; a fixed choice is the most reliable.
+function spokenLang() { return $('speechLang').value; }
 async function getAudioInfo() {
   if (audioInfo) return audioInfo;
   try { audioInfo = await (await fetch('/api/audio-status')).json(); } catch (e) { audioInfo = { available: false, hint: '' }; }
@@ -622,8 +644,8 @@ async function getAudioInfo() {
 }
 async function liveAnalyze(extra) {
   const body = currentBody(); body.text = (finalText + (extra || '')).trim(); if (!body.text) return;
-  body.channel = 'call'; lastReq = body;
-  try { render(await postAnalyze(body, false), body.text); } catch (e) {}   // saved once, when listening stops
+  body.channel = 'call'; lastReq = body; const seq = ++renderSeq;
+  try { const data = await postAnalyze(body, false); if (seq === renderSeq) render(data, body.text); } catch (e) {}   // saved once, when listening stops
 }
 function listenUi(on) {
   $('listen').classList.toggle('live', on); $('listen').textContent = on ? t('stop') : t('listen');
@@ -650,6 +672,7 @@ async function stopListening() {
 // -- private mode: record short segments and transcribe them on this server
 function recordSegment() {
   if (!serverActive || !mediaStream) return;
+  const myEpoch = epoch;
   const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
   const r = new MediaRecorder(mediaStream, mime ? { mimeType: mime } : undefined);
   const chunks = [];
@@ -662,10 +685,11 @@ function recordSegment() {
       const blob = new Blob(chunks, { type });
       if (blob.size < 1500) return;                               // too short to contain speech
       const fd = new FormData();
-      fd.append('file', blob, 'segment' + (type.includes('mp4') ? '.mp4' : '.webm'));
+      fd.append('file', blob, 'segment' + (type.includes('mp4') ? '.mp4' : '.webm')); fd.append('language', spokenLang());
       const resp = await fetch('/api/transcribe', { method: 'POST', body: fd });
       const d = await resp.json();
       if (!resp.ok) throw new Error(d.detail || ('Server error ' + resp.status));
+      if (!listening && myEpoch !== epoch) return;     // listening has stopped and the user has since started their own analysis: it wins
       if (d.text) { finalText += d.text + ' '; setText(finalText); await liveAnalyze(''); }
     } catch (e) { setStatusRaw(t('segment_error') + ': ' + e.message); }
     finally { inflight--; }
@@ -683,7 +707,7 @@ async function startServerListening() {
 
 // -- browser mode
 function startBrowserListening() {
-  rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = SPEECH_LANG[LANG] || 'en-SG';
+  rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = SPEECH_LANG[spokenLang() === 'auto' ? LANG : spokenLang()] || 'en-SG';
   let interim = '';
   rec.onresult = ev => {
     interim = '';
@@ -712,6 +736,8 @@ async function fallBackToServer() {
   fallingBack = false;
 }
 
+$('speechLang').value = localStorage.getItem('speechLang') || LANG;
+$('speechLang').onchange = () => localStorage.setItem('speechLang', $('speechLang').value);
 $('serverMode').checked = localStorage.getItem('serverMode') === '1';
 $('serverMode').onchange = () => localStorage.setItem('serverMode', $('serverMode').checked ? '1' : '0');
 $('listen').onclick = async () => {

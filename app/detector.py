@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass, asdict
 from urllib.parse import urlparse
 
-DETECTOR_VERSION = "rules-6.0"
+DETECTOR_VERSION = "rules-7.0"
 
 # Four risk tiers: (minimum score, label). Spam and harmful are content classes that can
 # override the tier name (see analyze()), but the score always maps to a tier.
@@ -77,12 +77,20 @@ TEXT_RULES = [
      r"|(fee|payment|deposit|fine|charges?) (is |are )?(required|needed|due|to be paid)?.{0,20}(to|for|before) (unlock|unfreeze|reactivate|restore|release|reopen))(?!\w)"),
     ("call_script", 0.5, "Asks you to install remote-access software so someone can control your device",
      r"(?<!\w)((install|download|open|run|start) (anydesk|any desk|teamviewer|team viewer|quick ?support|ultraviewer|ammyy|rustdesk|remote (access|desktop|support))|your (computer|laptop|device|phone) (has|have) (a )?(virus|malware|trojan)|virus on your)(?!\w)"),
+    ("hostage_scam", 0.7, "Claims to be holding a family member hostage (fake kidnapping scam)",
+     r"\b(we|i|they) (have|has|are holding|am holding|kidnapped|abducted|took|grabbed|caught|got) (your|ur) (son|daughter|child|kid|kids|husband|wife|mother|mum|mom|father|dad|parents?|brother|sister|family member|family|loved ones?|baby|boy|girl|grandson|granddaughter)\b"
+     r"|\b(your|ur) (son|daughter|child|kid|kids|husband|wife|mother|mum|mom|father|dad|parents?|brother|sister|family member|family|loved ones?|baby|boy|girl|grandson|granddaughter) (is|was|has been|have been|are) (kidnapped|abducted|taken|held|in our (hands|custody|control)|with us|in danger)\b"
+     r"|\b(they|someone|some men|these men|two men|people) (took|kidnapped|grabbed|have|are holding) me\b"
+     r"|\b(video|photo|picture) of yourself.{0,40}(tied|bound|blindfold\w*)"),
+    ("hostage_scam", 0.4, "Mentions ransom, hostages or kidnapping",
+     r"\b(ransom|hostages?|kidnap(ped|ping|per|pers)?|abduct(ed|ion)?|see (him|her|them|your \w+) alive|release (him|her|them|your \w+)"
+     r"|(will|going to|gonna) (hurt|kill|harm|cut|rape|beat) (him|her|them|your \w+|me))\b"),
     ("prize", 0.4, "Prize, lottery or free-money lure",
      r"\b(you(('ve| have)? (won|been selected))|congratulations|lottery|jackpot|claim your (prize|reward|gift)|free (gift|iphone|money)|cash prize|inheritance|unclaimed (funds|package))\b"),
     ("impersonation", 0.2, "Claims to be an authority or company",
      r"\b(bank (security|fraud)( team| department)?|tax (office|authority)|customer (support|care)|security team|tech support|microsoft support|government|police|irs|social security administration|hr department|ceo|(i'?m|i am|this is) (calling )?(from|with) (your |the )?(bank|police|ministry|customs|court|singtel|starhub|m1|dbs|ocbc|uob|maybank|citibank|hsbc|standard chartered|dhl|fedex|lazada|shopee|amazon|microsoft|apple|ica|iras|cpf|mom|lta|moh|hdb))\b"),
     ("secrecy", 0.3, "Asks you to keep it secret or not tell anyone",
-     r"\b(do not (tell|share|inform)|keep (this|it) (confidential|secret|private)|don'?t tell anyone)\b"),
+     r"\b(do not (tell|share|inform)|keep (this|it) (confidential|secret|private)|don'?t tell anyone|(do not|don'?t|never|without) (call|contact|inform|involve|report to|tell) (the )?(police|cops|authorities)|no police)\b"),
     ("delivery", 0.25, "Unexpected delivery / customs fee notice",
      r"\b(package (is )?(on hold|held|undeliverable)|delivery (failed|attempt)|customs fee|redelivery|shipping fee|unpaid (postage|fee)|parcel .{0,50}(illegal|drugs|passports?|fake|suspicious|seized)|(package|parcel|shipment) (contains|has been (seized|intercepted|detained))|customs (officer|department))\b"),
     ("too_good", 0.25, "Easy-money or no-experience job wording",
@@ -190,6 +198,7 @@ ML_TEXT = {
     "impersonation": r"银行(客服|安全部门)|警方|警察|金融管理局|税务局|iras|移民局|客服中心|法院|pihak bank|polis|bank negara|pejabat cukai|khidmat pelanggan|mahkamah|imigresen|வங்கி (பாதுகாப்பு|அதிகாரி)|காவல்துறை|போலீஸ்|வரி அதிகாரி|வாடிக்கையாளர் சேவை",
     "secrecy": r"不要(告诉|告知)(任何人|别人)|请保密|切勿(透露|告诉)|jangan (beritahu|bagitahu) (sesiapa|orang lain)|rahsiakan|யாரிடமும் சொல்ல வேண்டாம்|ரகசியமாக",
     "delivery": r"包裹(被扣|滞留|无法派送)|快递(异常|派送失败)|关税|清关费|运费|补缴|bungkusan (anda )?(ditahan|tertangguh)|penghantaran gagal|yuran kastam|பார்சல் (நிறுத்த|தடுத்த)|சுங்க கட்டண|டெலிவரி தோல்வி",
+    "hostage_scam": r"赎金|撕票|不要报警|别报警|(你的|您的)(儿子|女儿|孩子|老公|老婆|父母|妈妈|爸爸)[^，。,.]{0,10}(在我们手上|在我们这里|被我们)|tebusan|(anak|suami|isteri|ibu|bapa)( anda)? (ada )?(dengan kami|di tangan kami|diculik)|jangan (lapor|hubungi) polis|மீட்புத்தொகை|போலீசிடம் சொல்லாதீர்கள்|காவல்துறையிடம் சொல்ல வேண்டாம்|(?s:(?=.*(?:钱|元|块|万|转账|汇款|付|给我们|bayar|wang|ringgit|duit|rm ?\d|\$ ?\d|பணம்|கொடுங்கள்|செலுத்த))(?:.*?)(?:绑架|绑票|人质|culik|penculik|tawanan|கடத்த|பணயக்கைதி))",
     "too_good_ml": r"兼职|在家(工作|赚钱)|日赚|日入|月入(过)?万|轻松赚钱|稳赚|保本|高回报|投资(机会|理财)|刷单|返利|带单|无抵押|免审|秒批|当天放款|零手续费|无需(抵押|担保)|不(收|用)(任何)?费用|每(天|周|月)\d+%|\d+%(日|周|月)?收益|kerja dari rumah|kerja sambilan|pulangan terjamin|untung pasti|pendapatan pasif|peluang pelaburan|tanpa pengalaman|tanpa deposit|tanpa yuran|kelulusan (dalam masa|segera|terjamin)|bank tak lulus|\d{1,3}% (seminggu|sehari|sebulan|setiap (hari|minggu|bulan))|வீட்டிலிருந்து வேலை|பகுதி நேர வேலை|உத்தரவாத வருமானம்|முதலீட|வைப்புத்தொகை இல்லை|கட்டணம் இல்லை|உடனடி ஒப்புதல்",
     "call_script": r"请(不要|勿)挂(断|电话)|(身份|个人信息)(已)?(被)?(盗用|泄露)|远程(协助|控制)|屏幕共享|anydesk|teamviewer|jangan putuskan panggilan|jangan letak telefon|kawalan jauh|anda disyaki|அழைப்பைத் துண்டிக்க வேண்டாம்|தொலைநிலை அணுகல்",
     "generic_greeting": r"(亲爱的|尊敬的)(用户|客户|会员)|pelanggan yang dihormati|pengguna yang dihormati|அன்புள்ள (வாடிக்கையாளர|பயனர)",
@@ -421,6 +430,10 @@ def _simplify(t: str) -> str:
         return t
 
 
+HOSTAGE_CONTEXT_RE = re.compile(r"(?i)\b(pay|transfer|send|money|cash|dollars?|ransom|police|hurt|kill|harm|alive|hostages?|kidnap\w*|beat|rape|bitcoin|paynow|\$\s?\d)")
+MONEY_WORDS_RE = re.compile(r"(?i)\b(pay|transfer|send|deposit|wire|money|cash|dollars?|sgd|bitcoin|crypto|paynow|bank|account)\b|\$\s?\d")
+
+
 def _has_topic(text: str, topic: str) -> bool:
     return any(re.search(pat, text, re.I) for tp, _w, pat in TOPIC_RULES + ML_TOPIC_RULES if tp == topic)
 
@@ -618,11 +631,16 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
 
     # text patterns
     for cat, w, reason, pat in TEXT_RULES:
-        m = re.search(pat, full, re.I) or (re.search(ML_TEXT[cat], full, re.I) if cat in ML_TEXT else None)
+        m_en = re.search(pat, full, re.I)
+        m = m_en or (re.search(ML_TEXT[cat], full, re.I) if cat in ML_TEXT else None)
         if m and reason.startswith("Promises guaranteed loan") and not _has_topic(full, "lending"):
             m = None                 # "no fee" / "no deposit" is normal wording outside loan ads
         if m and reason.startswith("Offers bonuses, rebates") and not _has_topic(full, "gambling"):
             m = None
+        if m_en and reason.startswith("Claims to be holding") and not HOSTAGE_CONTEXT_RE.search(full):
+            m = None                 # "we have your son in the sickroom" is not a hostage demand
+        if m_en and reason.startswith("Mentions ransom") and not (HOSTAGE_CONTEXT_RE.search(full) and (MONEY_WORDS_RE.search(full) or any(f.category == "hostage_scam" for f in flags))):
+            m = None                 # a chat about a kidnapping in the news is not a scam
         if m:
             if cat == "too_good":    # several different promises make it more suspicious
                 hits = {x.group(0).lower() for x in re.finditer(pat, full, re.I)}
@@ -791,6 +809,7 @@ ADVICE = {
     "gambling_sg": "Singapore: only licensed operators may offer gambling. Joining unlicensed online gambling sites is an offence.",
     "too_good": "If an offer sounds too good to be true, it probably is. Real jobs don't pay hundreds a day for a few hours, and no investment can guarantee returns. Never pay a fee to get a job, loan or investment.",
     "unverified_business": "Be careful with businesses that only give a personal WhatsApp or phone number. A real company shows its registered name, licence or UEN and a website. Check it on ACRA (and the licensed lists for loans and gambling) before sending money or details.",
+    "hostage": "Stay calm and hang up. Call your family member directly on their own number, or someone who is with them, to check they are safe. Never send money or give bank details to a caller who says they are holding someone, and do not stay on the line or reply. Block and report the number. In real danger, call the police on 999, and call the ScamShield helpline 1799 if you are unsure.",
     "risky_topic": "Treat offers involving gambling, loans, adult content or illegal activity with extra caution. Never pay fees up front or send personal photos.",
     "harmful_1": "Don't reply, buy or share this. Selling or buying banned or counterfeit items such as vapes, drugs or fake branded goods is illegal in many places, including Singapore, and offers like this can be traps or lead to prosecution.",
     "harmful_2": "Report it to your local authority (in Singapore, the Health Sciences Authority for vapes, or the police).",
@@ -809,6 +828,8 @@ def _advice_ids(label: str, flags: list[Flag], topics: list[str] | None = None) 
     if label == "low_risk" and not flags:
         return ["no_flags"]
     ids = []
+    if "hostage_scam" in cats:
+        ids.append("hostage")
     if "link" in cats:
         ids.append("link")
     if "credentials" in cats:

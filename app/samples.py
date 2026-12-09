@@ -44,6 +44,8 @@ SAMPLES = [
      "text": "Hello, your bank account has been locked, please pay $1000 to unlock it"},
     {"id": "call_police", "channel": "call", "sender": "", "subject": "",
      "text": "Hello, this is the Singapore Police Force. Your identity has been used for money laundering. You need to transfer your savings to a safe account for verification. Do not tell anyone."},
+    {"id": "hostage_call", "channel": "call", "sender": "", "subject": "",
+     "text": "We have your daughter. If you want to see her alive, transfer ten thousand dollars right now. Do not call the police."},
     {"id": "zh_bank", "channel": "sms", "sender": "+65 9123 4567", "subject": "",
      "text": "【DBS银行】您的账户因异常活动已被冻结，请在24小时内点击 http://dbs-secure-verify.top/login 验证身份并提供验证码，否则账户将被永久关闭。"},
     {"id": "ms_prize", "channel": "sms", "sender": "unknown", "subject": "",
