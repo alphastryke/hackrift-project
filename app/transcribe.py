@@ -110,5 +110,8 @@ def transcribe_bytes(data: bytes, suffix: str = ".wav", language: str | None = N
     extra = {"initial_prompt": "以下是普通话的句子。"} if lang == "zh" else {}   # nudges Whisper to write Simplified Chinese
     segments, _info = model.transcribe(audio, language=lang, task="transcribe", vad_filter=vad_available(), **extra)
     # Whisper invents text ("Thank you.") on silence; drop segments it is unsure contain speech.
-    kept = [s.text.strip() for s in segments if getattr(s, "no_speech_prob", 0) < 0.6 and getattr(s, "avg_logprob", 0) > -1.5]
+    # Drop a segment only when Whisper thinks it is silence AND is unsure of the words (its own default rule).
+    # Dropping every low-confidence segment threw away real speech, such as links and phone numbers.
+    kept = [s.text.strip() for s in segments
+            if not (getattr(s, "no_speech_prob", 0) > 0.6 and getattr(s, "avg_logprob", 0) < -1.0)]
     return " ".join(kept).strip(), lang

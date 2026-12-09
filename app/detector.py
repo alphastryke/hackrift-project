@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass, asdict
 from urllib.parse import urlparse
 
-DETECTOR_VERSION = "rules-7.0"
+DETECTOR_VERSION = "rules-7.1"
 
 # Four risk tiers: (minimum score, label). Spam and harmful are content classes that can
 # override the tier name (see analyze()), but the score always maps to a tier.
@@ -116,7 +116,7 @@ TOPIC_RULES = [
     ("gambling", 0.2,
      r"\b(casino|live casino|sports ?book|betting (tips?|sites?|odds|agent|account)|online bet(s|ting)?|place (a|your) bets?|gambl(e|ing|er)s?|slot machines?|slots?|poker|roulette|blackjack|baccarat|bookmaker|bookie|wager(s|ing)?|parlays?|fixed matches|sure (bets?|wins?)|bet365|1xbet|horse rac(e|ing)|racing account|4d|toto|togel|live dealer|soccer (bet|odds|live)|slot game|slot games|sports ?betting)\b|(?-i:\b[A-Z]{2,}(?: [A-Z]{2,})* BET\b)"),
     ("lending", 0.2,
-     r"\b(payday loans?|instant loans?|quick loans?|easy loans?|bad credit loans?|loan sharks?|no credit check|guaranteed (loan )?approval|pre-?approved (loan|credit)|cash advance|money ?lenders?|instal+ments? (plan|scheme)|advance fee|processing fee (for|to) (your )?loan|loan (without|no) (collateral|documents?)|need (quick |fast |extra |urgent )?cash|(fast|quick|instant|easy|urgent) cash|cash (service|loans?|advance)|loans? (service|offer)|money ?lenders?|licen[sc]e(d)? ?lenders?|approval (in|within) \d+ ?(mins?|minutes|hours?)|bank (not|didn'?t|doesn'?t) approv(e|ed)|\d+k ?[-–] ?\d+k ?(sgd|\$)?|\d[\d,]*\s*[x×]\s*\d{1,3}\s*(mths?|mos?|months?)|loans? up to \$?\d[\d,]*|(business|personal|fast|instant|quick|easy|cash|urgent) loans?)\b"),
+     r"\b(payday loans?|instant loans?|quick loans?|easy loans?|bad credit loans?|loan sharks?|no credit check|guaranteed (loan )?approval|pre-?approved (loan|credit)|cash advance|money ?lenders?|instal+ments? (plan|scheme)|advance fee|processing fee (for|to) (your )?loan|loan (without|no) (collateral|documents?)|need (quick |fast |extra |urgent )?cash|(fast|quick|instant|easy|urgent) cash|cash (service|loans?|advance)|loans? (service|offer)|money ?lenders?|licen[sc]e(d)? ?lenders?|approval (in|within) \d+ ?(mins?|minutes|hours?)|bank (not|didn'?t|doesn'?t) approv(e|ed)|\d+k ?[-–] ?\d+k ?(sgd|\$)?|\d[\d,]*\s*[x×]\s*\d{1,3}\s*(mths?|mos?|months?)|\d+\s?k\s+\d{2,5}\s?x|loans? up to \$?\d[\d,]*|(business|personal|fast|instant|quick|easy|cash|urgent) loans?)\b"),
     ("illegal", 0.25,   # illegal goods: a mention is low, selling language raises it
      r"\b(cocaine|heroin|meth(amphetamine)?|fentanyl|mdma|ecstasy pills?|cannabis|marijuana|weed|thc|delta-?8|buy (drugs|cocaine|heroin)|counterfeit|fake (ids?|passports?|documents?|licen[sc]es?|currency|money|diplomas?)|unlicensed (firearms?|guns?)|buy (a )?(gun|firearm|weapon)s?|ghost guns?)\b"),
     ("illegal", 0.5,    # crime services are serious on their own
@@ -165,7 +165,8 @@ PROMO_RULES = [
     r"\b(low (interest )?rates?|lowest (price|rates?)|cheapest|affordable)\b",
     r"\b(apply|order|buy|shop|call|book|subscribe|sign up|register|enrol+) (now|today)\b",
     r"\bfast\s*(\||&|and|,)?\s*easy\b",
-    r"\b\d[\d,]*\s*[x×]\s*\d{1,3}\s*(mths?|mos?|months?)\b",        # repayment table: "3k 268 x12mth"
+    r"\b\d[\d,]*\s*[x×]\s*\d{1,3}\s*(mths?|mos?|months?)\b",
+    r"\b\d+\s?k\s+\d{2,5}\s?x\b",                                     # spoken repayment table: "3K 275X"        # repayment table: "3k 268 x12mth"
     r"\b(fast|quick|instant|easy) cash\b",
     r"\b(only|from|as low as|just) (interest )?rate ?\d",
     r"\b(reply|text) stop\b|\bunsubscribe\b|\bopt[- ]out\b",
@@ -176,8 +177,8 @@ SALE_INTENT = (r"\b(looking for|contact (us|me)|whatsapp|telegram|wechat|dm (us|
                r"shipping|bulk|wholesale|for sale|buy|selling|in stock|available|cash on delivery|cod|discreet|order|"
                r"add (me|us)|agents?|first[- ]hand|factory|top[- ]?up|credits?)\b")
 CHAT_WORDS = r"(?:whats ?app|what'?s ?app|whatt?ap+|wasap+|wassap+|watsap+|telegram|wechat)"
-CHAT_PUSH_RE = re.compile(rf"\b{CHAT_WORDS}\s*[>:@\-]|\b(add|contact|msg|message|chat|text|ping|dm)\b[^\n]{{0,25}}?\b{CHAT_WORDS}\b", re.I)
-WHATSAPP_LOOKALIKE = re.compile(r"(^|[.-])(wasap+|wassap+|whatsap+|whatap+|watsap+)([.-]|$)")
+CHAT_PUSH_RE = re.compile(rf"\b{CHAT_WORDS}\s*[>:@\-]|\b{CHAT_WORDS}\b[^\d\n]{{0,30}}?\+?\d[\d\s\-]{{6,}}\d|\b(add|contact|msg|message|chat|text|ping|dm)\b[^\n]{{0,25}}?\b{CHAT_WORDS}\b", re.I)
+WHATSAPP_LOOKALIKE = re.compile(r"(^|[.-])(was[ao]p+|wass[ao]p+|whatsap+|whatap+|watsap+)([.-]|$)")
 # a letter-digit-letter mix inside a word, such as L0CAL or fr33
 OBFUSCATED_RE = re.compile(r"\b[A-Za-z]+(?:[01345][A-Za-z]{2,}|[@$][A-Za-z]+)\b")
 
@@ -189,8 +190,8 @@ OBFUSCATED_RE = re.compile(r"\b[A-Za-z]+(?:[01345][A-Za-z]{2,}|[@$][A-Za-z]+)\b"
 # speakers review and extend these lists.
 # ---------------------------------------------------------------------------
 ML_TEXT = {
-    "urgency": r"紧急|立即|马上|尽快|限时|最后通知|小时内|segera|serta-merta|amaran terakhir|dalam masa \d+ jam|tamat tempoh|உடனடியாக|உடனே|அவசரம்|கடைசி எச்சரிக்கை",
-    "threat": r"账户(已)?被?(冻结|封|停用|暂停|锁定)|被冻结|逮捕|法律(行动|责任)|通缉|涉嫌洗钱|涉嫌诈骗|akaun( bank)?( anda)? (telah )?(digantung|dibekukan|ditutup|disekat|dikunci)|tindakan undang-undang|waran tangkap|ditangkap|கணக்கு (முடக்க|தடை)|கைது|சட்ட நடவடிக்கை|வாரண்ட்",
+    "urgency": r"紧急|立即|马上|尽快|限时|最后通知|小时内|segera|serta-merta|amaran terakhir|dalam masa \d+ jam|tamat tempoh|உடனடியாக|உடனையாக|உடனே|அவசரம்|கடைசி எச்சரிக்கை",
+    "threat": r"账户(已)?被?(冻结|封|停用|暂停|锁定)|被冻结|逮捕|法律(行动|责任)|通缉|涉嫌洗钱|涉嫌诈骗|akaun( bank)?( anda)? (telah )?(digantung|dibekukan|ditutup|disekat|dikunci)|tindakan undang-undang|waran tangkap|ditangkap|கணக்கு (முடக்க|தடை)|கணக்கு\s*முட\S*ப்பட்டது|கைது|சட்ட நடவடிக்கை|வாரண்ட்",
     "credentials": r"密码|验证码|一次性密码|动态密码|银行卡号|卡号|安全码|身份证号|PIN码|kata laluan|kod otp|nombor kad|nombor pin|kod pengesahan|butiran bank|kod keselamatan|கடவுச்சொல்|பின் எண்|அட்டை எண்|சரிபார்ப்பு குறியீடு",
     "action": r"点击(链接|此链接|下方|以下)|请验证|立即验证|确认您的|更新您的(账户|资料|付款)|登录(验证|确认)|klik (pautan|link)|sila sahkan|sahkan (akaun|identiti)|kemas kini (akaun|maklumat)|log masuk untuk|இணைப்பை(க்)? கிளிக்|இங்கே கிளிக்|சரிபார்க்க|உறுதிப்படுத்த",
     "payment": r"(支付|缴纳|交|付|转)[^，。,.]{0,12}(元|块|钱|费用|\d)[^，。,.]{0,8}(解锁|解冻|恢复|激活|解除)|(解锁|解冻|恢复|激活)[^，。,.]{0,10}(费|款|金)|bayar[^.,]{0,40}(buka|membuka) (semula |kunci )?(akaun|kad)|礼品卡|点卡|比特币|加密货币|虚拟货币|转账|汇款|西联|usdt|保证金|kad hadiah|bitcoin|kripto|pindahan wang|pemindahan wang|western union|wang pendahuluan|yuran (pendahuluan|pemprosesan)|பரிசு அட்டை|பிட்காயின்|பணப் ?பரிமாற்ற|பணம் அனுப்ப",
@@ -419,6 +420,53 @@ def _spoken(t: str) -> str:
                   lambda m: str(_NUM_WORDS[m.group(1).lower()]) + ("000" if m.group(2).lower() == "thousand" else "00"), t)
 
 
+_TLD_WORDS = ("com|net|org|sg|my|me|app|ly|io|co|xyz|top|info|link|site|online|shop|store|live|vip|bet|club|biz|hk|cn|"
+              "id|in|us|uk|au|tk|cc|tv|gov|edu|link|click")
+_DIGIT_WORD = {"zero": "0", "oh": "0", "one": "1", "two": "2", "three": "3", "four": "4", "five": "5", "six": "6",
+               "seven": "7", "eight": "8", "nine": "9"}
+_DIGIT_RUN_RE = re.compile(r"(?i)\b(?:(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)[\s,\-]+){6,}(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)\b")
+
+
+def _digit_runs(t: str) -> str:
+    """Phone numbers read out digit by digit ("nine one two three four five six seven") become digits."""
+    t = _DIGIT_RUN_RE.sub(lambda m: "".join(_DIGIT_WORD[w.lower()] for w in re.findall(r"[A-Za-z]+", m.group(0))), t)
+    return re.sub(r"(?i)\bplus[\s\-]*(?=\d)", "+", t)                      # "plus 65 ..." -> "+65 ..."
+
+
+def _spoken_links(t: str) -> str:
+    """Rebuild links that were spoken or spelled out: "hello dot app", "HTTPS slash slash", "wa dot me slash 659...",
+    "dbs dash verify dot com". Whisper also writes wa.me as "WAA.ME" or "Waw.me". Scammers type "dot com" to dodge
+    link filters too, so this helps typed messages as well."""
+    if not re.search(r"(?i)\b(dot|slash|dash|hyphen|w\s?w\s?w|h\s?t\s?t\s?p)\b|w+a+[hw]?\.me", t):
+        return t
+    t = re.sub(r"(?i)\bh\s?t\s?t\s?p\s?(s?)\b[\s.,:]*(?:colon)?[\s.,]*(?:slash[\s.,]*slash|//)[\s.,]*", lambda m: f"http{m.group(1).lower()}://", t)
+    t = re.sub(r"(?i)\bw\s?w\s?w\s*(?:dot\b|\.)\s*", "www.", t)
+    for _ in range(3):   # "dbs dash secure dash verify dot com"
+        t = re.sub(rf"(?i)\b([a-z0-9]+)\s+(?:dash|hyphen)\s+([a-z0-9]+)(?=\s*(?:-|dash\b|hyphen\b|dot\b|\.(?:{_TLD_WORDS})\b))", r"\1-\2", t)
+    for _ in range(3):   # "hello dot app", "something dot com dot sg"
+        t = re.sub(rf"(?i)\b([a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*)\s*[,.]?\s+dot\s+({_TLD_WORDS})\b", r"\1.\2", t)
+    t = re.sub(r"(?i)\bw+a+[hw]?\.me\b", "wa.me", t)
+    t = re.sub(r"(?i)\bbit\s+(?:dot\s+|\.)ly\b", "bit.ly", t)
+    t = re.sub(r"(?i)(?<=[a-z0-9])[\s,.\-]*\bslash\b[\s,.\-]*(?=[a-z0-9+])", "/", t)
+    return t
+
+
+# Words speech-to-text often gets wrong in scam calls (only replaced in the copy the rules read)
+_ASR_FIXES_EN = [(r"(?i)\blones?(?= (up to|of|approval|offer|interest|amount|application))", "loans")]
+_ASR_FIXES_ZH = {"动结": "冻结", "冻洁": "冻结", "洞结": "冻结", "验证吗": "验证码", "验证马": "验证码", "验证妈": "验证码",
+                 "一场活动": "异常活动", "一场交易": "异常交易", "帐户": "账户", "帐号": "账号", "转帐": "转账",
+                 "密马": "密码", "蜜码": "密码", "暗全账户": "安全账户"}
+
+
+def _asr_fixes(t: str) -> str:
+    for pat, rep_ in _ASR_FIXES_EN:
+        t = re.sub(pat, rep_, t)
+    if re.search(r"[\u4e00-\u9fff]", t):
+        for wrong, right in _ASR_FIXES_ZH.items():
+            t = t.replace(wrong, right)
+    return t
+
+
 def _simplify(t: str) -> str:
     """Whisper often writes Mandarin in Traditional characters; the keyword lists are Simplified."""
     if not re.search(r"[\u4e00-\u9fff]", t):
@@ -446,7 +494,7 @@ def _spaced(t: str) -> str:
     return re.sub(r"(?<=\d{5})(?=[A-Za-z])", " ", t)
 
 
-PAY_AMOUNT_RE = re.compile(r"(?i)(earn|make|income|salary|paid?|get|receive)[^\n]{0,25}?(?:s?\$|sgd|rm|usd)?\s?(\d[\d,]*)\s?(k?)\s*(?:sgd|usd|rm)?\s*(?:/|per|an?|each|every)\s*(day|hour|hr|week|wk|month)")
+PAY_AMOUNT_RE = re.compile(r"(?i)(earn|make|income|salary|paid?|get|receive)[^\n]{0,25}?(?:s?\$|sgd|rm|usd)?\s?(\d[\d,]*)\s?(k?)\s*(?:sgd|usd|rm|dollars?|bucks)?\s*(?:/|per|an?|each|every)\s*(day|hour|hr|week|wk|month)")
 PAY_LIMITS = {"hour": 80, "hr": 80, "day": 300, "week": 1500, "wk": 1500, "month": 8000}   # above these, pay looks too good
 LICENSED_CLAIM_RE = re.compile(r"(?i)licen[sc]e(d)? ?money ?lender|licen[sc]ed lender|\blml\b|持牌放贷|pemberi pinjaman berlesen|உரிமம் பெற்ற கடன்")
 JOINED_WORDS_RE = re.compile(r"(?<![\w/@.#])(?:[A-Z][a-z]{2,}){3,}(?![\w])")
@@ -474,7 +522,7 @@ def _chat_links(urls: list[str]) -> list[tuple[str, str | None]]:
             continue
         host = (p.hostname or "").lower()
         if host in CHAT_HOSTS or WHATSAPP_LOOKALIKE.search(host):
-            m = re.search(r"phone=(\+?\d+)", p.query) or re.match(r"/\+?(\d{8,15})", p.path)
+            m = re.search(r"phone=(\+?\d+)", p.query) or re.match(r"/\+?(\d{8,15})", re.sub(r"[\s\-().]", "", p.path))
             out.append((u, m.group(1) if m else None))
     return out
 
@@ -622,11 +670,12 @@ def _sale_match(full: str):
 def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = "message") -> dict:
     full = f"{subject}\n{text}".strip()
     raw_full = full
+    spoken_raw = _spoken_links(_digit_runs(raw_full))      # links / numbers that were read out loud
     spaced = _spaced(full)
-    variant = _simplify(_spoken(_unleet(spaced)))
+    variant = _asr_fixes(_simplify(_spoken(_spoken_links(_digit_runs(_unleet(spaced))))))
     if variant != full:
         full = f"{full}\n{variant}"     # let every text rule also read the un-glued, un-leeted version
-    text_for_phones = _spaced(text)
+    text_for_phones = _spaced(_spoken_links(_digit_runs(text)))
     flags: list[Flag] = []
 
     # text patterns
@@ -666,7 +715,7 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
 
     # URLs
     urls = []
-    no_emails = EMAIL_RE.sub(lambda m: " " * len(m.group(0)), raw_full)
+    no_emails = EMAIL_RE.sub(lambda m: " " * len(m.group(0)), spoken_raw)
     for m in URL_RE.finditer(no_emails):
         urls.append(m.group(1).rstrip(".,;"))
     urls = list(dict.fromkeys(urls))
