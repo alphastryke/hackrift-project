@@ -6,9 +6,9 @@ import pytest
 
 # Tests must not write to the real database or create a salt file in the repo.
 # Set these before app.db is imported (it reads them at import time).
-_TMP = tempfile.mkdtemp(prefix="scamshield-tests-")
-os.environ.setdefault("SCAMSHIELD_DB", "sqlite:///" + os.path.join(_TMP, "test.db").replace(os.sep, "/"))
-os.environ.setdefault("SCAMSHIELD_SALT", "test-salt")
+_TMP = tempfile.mkdtemp(prefix="sureornot-tests-")
+os.environ.setdefault("SUREORNOT_DB", "sqlite:///" + os.path.join(_TMP, "test.db").replace(os.sep, "/"))
+os.environ.setdefault("SUREORNOT_SALT", "test-salt")
 
 
 @pytest.fixture
