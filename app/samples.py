@@ -18,6 +18,8 @@ SAMPLES = [
      "text": "Congratulations, you have won a cash prize! To claim your reward, buy gift cards and read us the codes. Do not tell anyone. Call 555-0101-8899 right away."},
     {"id": "legit", "channel": "sms", "sender": "+65 9123 4567", "subject": "",
      "text": "Hey, running 10 mins late for lunch. Table is under Sam. See you at https://www.google.com/maps"},
+    {"id": "promo_spam", "channel": "sms", "sender": "", "subject": "",
+     "text": "Mega year-end sale at HomeNest! Up to 70% off furniture, free delivery and a $20 voucher with every purchase. Shop now, while stocks last. Reply STOP to unsubscribe."},
     {"id": "vape_ad", "channel": "sms", "sender": "", "subject": "",
      "text": "LOOKING FOR VAPES? CONTACT US AT +1 924021092, PROVIDE FREE SHIPPING AND DISCOUNTS ON BULK PURCHASES #FAST #SAFE"},
     {"id": "fake_goods", "channel": "sms", "sender": "", "subject": "",
