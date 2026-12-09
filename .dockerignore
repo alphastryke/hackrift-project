@@ -1,0 +1,13 @@
+.git
+.github
+.kiro
+.venv
+tests
+__pycache__
+*.pyc
+.pytest_cache
+.coverage
+# never ship local data or the salt that protects sender hashes
+*.db
+.sureornot_salt
+.scamshield_salt
