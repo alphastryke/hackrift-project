@@ -61,12 +61,15 @@
       <div class="samples"><span data-i18n="samples_label"></span> <span id="sampleButtons"></span></div>
       <label data-i18n="channel"></label>
       <select id="channel"><option value="sms" data-i18n="ch_sms"></option><option value="email" data-i18n="ch_email"></option><option value="call" data-i18n="ch_call"></option><option value="message" data-i18n="ch_message"></option></select>
-      <label data-i18n="sender"></label>
-      <input id="sender" placeholder="+65 9123 4567, unknown, security@paypa1-alerts.com">
-      <label data-i18n="subject"></label>
-      <input id="subject">
-      <label data-i18n="message"></label>
-      <textarea id="text" data-i18n-ph="message_ph"></textarea>
+      <label id="senderLabel" for="sender"></label>
+      <input id="sender">
+      <div id="subjectField">
+        <label data-i18n="subject" for="subject"></label>
+        <input id="subject">
+      </div>
+      <label id="messageLabel" for="text"></label>
+      <textarea id="text"></textarea>
+      <div id="audioFields">
       <label data-i18n="spoken_lang"></label>
       <select id="speechLang"><option value="auto" data-i18n="lang_auto"></option><option value="en">English</option><option value="zh">中文</option><option value="ms">Bahasa Melayu</option><option value="ta">தமிழ்</option></select>
       <label class="check"><input type="checkbox" id="serverMode"> <span data-i18n="server_mode"></span></label>
@@ -76,6 +79,7 @@
         <input id="audio" type="file" accept="audio/*,.opus,.ogg,.oga,.m4a,.aac,.amr,.3gp,.waptt,.wav,.mp3,.flac,.webm,.mp4" hidden>
       </div>
       <div id="status"></div>
+      </div>
       <button class="primary" id="go" data-i18n="analyze"></button>
     </section>
     <section class="card" id="result"><div class="empty" data-i18n="placeholder"></div></section>
@@ -97,6 +101,19 @@ const I18N = {
   "subject": "Subject (emails)",
   "message": "Message / transcript",
   "message_ph": "Paste the message here...",
+  "sender": "Sender (phone number, caller ID or email address)",
+  "sender_ph": "+65 9123 4567, unknown, or security@paypa1-alerts.com",
+  "sender_sms": "Sender (phone number or sender name)",
+  "sender_ph_sms": "+65 9123 4567 or a name such as DBS",
+  "sender_email": "Sender's email address",
+  "sender_ph_email": "security@paypa1-alerts.com",
+  "sender_call": "Caller ID (phone number)",
+  "sender_ph_call": "+65 9123 4567, unknown or private",
+  "message_sms": "Message",
+  "message_email": "Email message",
+  "message_call": "Call transcript",
+  "message_ph_email": "Paste the email here...",
+  "message_ph_call": "Paste the transcript, or use Listen to call / Upload recording below...",
   "listen": "🎙 Listen to call",
   "stop": "⏹ Stop listening",
   "upload": "📁 Upload recording",
@@ -196,6 +213,18 @@ const I18N = {
   "subject": "主题（电子邮件）",
   "message": "信息／通话文字记录",
   "message_ph": "请在此粘贴信息……",
+  "sender_ph": "+65 9123 4567、unknown，或 security@paypa1-alerts.com",
+  "sender_sms": "发送者（电话号码或发送者名称）",
+  "sender_ph_sms": "+65 9123 4567，或 DBS 等名称",
+  "sender_email": "发件人电子邮件地址",
+  "sender_ph_email": "security@paypa1-alerts.com",
+  "sender_call": "来电显示（电话号码）",
+  "sender_ph_call": "+65 9123 4567、unknown 或 private",
+  "message_sms": "信息",
+  "message_email": "电子邮件内容",
+  "message_call": "通话文字记录",
+  "message_ph_email": "请在此粘贴电子邮件……",
+  "message_ph_call": "粘贴通话文字记录，或使用下方的“监听通话／上传录音”……",
   "listen": "🎙 监听通话",
   "stop": "⏹ 停止监听",
   "upload": "📁 上传录音",
@@ -295,6 +324,18 @@ const I18N = {
   "subject": "Subjek (e-mel)",
   "message": "Mesej / transkrip",
   "message_ph": "Tampal mesej di sini...",
+  "sender_ph": "+65 9123 4567, unknown, atau security@paypa1-alerts.com",
+  "sender_sms": "Penghantar (nombor telefon atau nama penghantar)",
+  "sender_ph_sms": "+65 9123 4567 atau nama seperti DBS",
+  "sender_email": "Alamat e-mel penghantar",
+  "sender_ph_email": "security@paypa1-alerts.com",
+  "sender_call": "ID pemanggil (nombor telefon)",
+  "sender_ph_call": "+65 9123 4567, unknown atau private",
+  "message_sms": "Mesej",
+  "message_email": "Mesej e-mel",
+  "message_call": "Transkrip panggilan",
+  "message_ph_email": "Tampal e-mel di sini...",
+  "message_ph_call": "Tampal transkrip, atau gunakan Dengar panggilan / Muat naik rakaman di bawah...",
   "listen": "🎙 Dengar panggilan",
   "stop": "⏹ Berhenti mendengar",
   "upload": "📁 Muat naik rakaman",
@@ -394,6 +435,18 @@ const I18N = {
   "subject": "பொருள் (மின்னஞ்சல்)",
   "message": "செய்தி / எழுத்துப்படி",
   "message_ph": "செய்தியை இங்கே ஒட்டவும்...",
+  "sender_ph": "+65 9123 4567, unknown, அல்லது security@paypa1-alerts.com",
+  "sender_sms": "அனுப்புநர் (தொலைபேசி எண் அல்லது அனுப்புநர் பெயர்)",
+  "sender_ph_sms": "+65 9123 4567 அல்லது DBS போன்ற பெயர்",
+  "sender_email": "அனுப்புநரின் மின்னஞ்சல் முகவரி",
+  "sender_ph_email": "security@paypa1-alerts.com",
+  "sender_call": "அழைப்பாளர் ஐடி (தொலைபேசி எண்)",
+  "sender_ph_call": "+65 9123 4567, unknown அல்லது private",
+  "message_sms": "செய்தி",
+  "message_email": "மின்னஞ்சல் செய்தி",
+  "message_call": "அழைப்பு எழுத்துப்படி",
+  "message_ph_email": "மின்னஞ்சலை இங்கே ஒட்டவும்...",
+  "message_ph_call": "எழுத்துப்படியை ஒட்டவும், அல்லது கீழே உள்ள அழைப்பைக் கேள் / பதிவைப் பதிவேற்று பயன்படுத்தவும்...",
   "listen": "🎙 அழைப்பைக் கேள்",
   "stop": "⏹ கேட்பதை நிறுத்து",
   "upload": "📁 பதிவைப் பதிவேற்று",
@@ -499,12 +552,13 @@ function applyStatic() {
   buildSampleButtons();
   if (statusKey) setStatusKey(statusKey.key, statusKey.vars); else $('status').textContent = t('tip');
   refreshGo();
+  applyChannel();   // channel-specific labels in the new language
 }
 function buildSampleButtons() {
   $('sampleButtons').innerHTML = SAMPLES.map(s => `<button type="button" data-id="${esc(s.id)}">${esc(t('s_' + s.id))}</button>`).join('');
   $('sampleButtons').querySelectorAll('button').forEach(b => b.onclick = () => {
     const s = SAMPLES.find(x => x.id === b.dataset.id);
-    $('channel').value = s.channel; $('sender').value = s.sender; $('subject').value = s.subject; setText(s.text);
+    setChannel(s.channel); $('sender').value = s.sender; $('subject').value = s.subject; setText(s.text);
     analyze();   // the server never stores sample messages
   });
 }
@@ -552,7 +606,33 @@ function refreshGo() {
   $('go').title = empty ? t('need_text') : '';
 }
 function setText(v) { $('text').value = v; refreshGo(); }
-function currentBody() { return {channel:$('channel').value, sender:$('sender').value, subject:$('subject').value, text:$('text').value}; }
+// Fields per channel. sms: sender + message only. email: sender (email address), subject, message.
+// call: caller ID, then the transcript with the listen / upload controls. message ("Other"): everything.
+const CHANNEL_FIELDS = {
+  sms:     { subject: false, audio: false },
+  email:   { subject: true,  audio: true  },
+  call:    { subject: false, audio: true  },
+  message: { subject: true,  audio: true  },
+};
+function channelText(kind) {
+  const ch = $('channel').value;
+  return t(kind + '_' + ch) !== kind + '_' + ch ? t(kind + '_' + ch) : t(kind);
+}
+function applyChannel() {
+  const f = CHANNEL_FIELDS[$('channel').value] || CHANNEL_FIELDS.message;
+  $('subjectField').hidden = !f.subject;
+  $('audioFields').hidden = !f.audio;
+  $('senderLabel').textContent = channelText('sender');
+  $('sender').placeholder = channelText('sender_ph');
+  $('messageLabel').textContent = channelText('message');
+  $('text').placeholder = channelText('message_ph');
+}
+function setChannel(ch) { $('channel').value = ch; applyChannel(); }
+function currentBody() {
+  // a hidden subject (left over from an email) is not sent
+  const subject = $('subjectField').hidden ? '' : $('subject').value;
+  return {channel:$('channel').value, sender:$('sender').value, subject, text:$('text').value};
+}
 async function postAnalyze(body, save, extra) {
   const r = await fetch('/api/analyze', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({...body, ...(extra||{}), lang:LANG, save})});
   if (!r.ok) throw new Error('Server error ' + r.status);
@@ -580,7 +660,7 @@ $('audio').onchange = async () => {
     const r = await fetch('/api/analyze-audio', {method:'POST', body:fd});
     const d = await r.json();
     if (!r.ok) throw new Error(d.detail || ('Server error ' + r.status));
-    setText(d.transcript); $('channel').value = 'call';
+    setText(d.transcript); setChannel('call');
     lastReq = {channel:'call', sender:$('sender').value, subject:'', text:d.transcript};
     render(d, d.transcript);
     setStatusKey('transcribed', {name:f.name});
@@ -716,6 +796,7 @@ $('listen').onclick = async () => {
   startBrowserListening();
 };
 $('go').onclick = analyze;
+$('channel').addEventListener('change', applyChannel);
 $('text').addEventListener('input', refreshGo);
 
 // ---- start ----
