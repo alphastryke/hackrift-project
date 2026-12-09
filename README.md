@@ -1,6 +1,6 @@
 # Scam Shield (hackathon prototype)
 
-Paste an SMS, chat message, email or call transcript, plus the sender (phone number, caller ID or email address). The app returns a 0-100 risk score, a label (`low_risk`, `suspicious`, `likely_scam`, or `spam` for promotional messages that don't look like scams), the red flags it found, and advice.
+Paste an SMS, chat message, email or call transcript, plus the sender (phone number, caller ID or email address). The app returns a 0-100 risk score, a label (`low_risk`, `suspicious`, `likely_scam`, or `spam` for promotional messages that don't look like scams, or `harmful` for offers to sell illegal or banned goods), the red flags it found, and advice.
 
 ## Run
 
@@ -59,7 +59,7 @@ Privacy measures (`app/privacy.py`):
 | Promotion and obfuscation | marketing wording ("special offer", "low rates", "apply now"); two or more hits without strong scam signals gives the `spam` label. Digits swapped for letters ("L0CAL") are flagged separately |
 | Email sender | brand named in display name or body but sent from a free or unrelated domain, lookalike sender domains |
 
-Risky topics are shown as content warnings and also raise the score (illegal activity and sextortion the most, vaping and alcohol only slightly). Self-harm shows a support message with crisis lines, never raises the score, and its text is not stored. A mention is not proof of a scam, so a message such as "going to the casino tonight" will be flagged as suspicious; weights are in `TOPIC_RULES`.
+The detector is tuned for a **Singapore context** (for example, vapes are banned and licensed moneylenders may not solicit loans by SMS). Risky topics are always shown as content warnings. A plain mention scores low (for example "my cousin got fined for vaping" scores 25), while sale or promotional wording on top of the topic scores much higher (a vape ad scores 78 and is labelled `harmful`). Offers of crime services such as money mule recruitment or stolen cards score high on their own. Self-harm shows a support message with crisis lines, never raises the score, and its text is not stored. Weights are in `TOPIC_RULES`; promo and sale wording is in `PROMO_RULES` and `SALE_INTENT`.
 
 Scores combine as `1 - prod(1 - weight)`, so several weak signals add up and one strong signal already scores high. Weights and patterns are at the top of `detector.py`.
 

@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass, asdict
 from urllib.parse import urlparse
 
-DETECTOR_VERSION = "rules-1.4"
+DETECTOR_VERSION = "rules-1.5"
 
 URL_RE = re.compile(r"""(?i)\b((?:https?://|www\.)[^\s<>"')]+|(?:[a-z0-9-]+\.)+(?:com|net|org|info|xyz|top|click|link|ly|co|io|ru|tk|ml|ga|cf|gq|support|zip|mov)(?:/[^\s<>"')]*)?)""")
 PHONE_RE = re.compile(r"(?<![\w@])(\+?\d[\d\-\s().]{7,}\d)(?![\w])")
@@ -84,19 +84,21 @@ TEXT_RULES = [
 # weight > 0 also raises the risk score; 0 means "warn only".
 # (topic, weight, regex)
 TOPIC_RULES = [
-    ("gambling", 0.35,
+    ("gambling", 0.2,
      r"\b(casino|sportsbook|betting (tips?|sites?|odds)|online bet(s|ting)?|place (a|your) bets?|gambl(e|ing|er)s?|slot machines?|poker|roulette|blackjack|bookmaker|wager(s|ing)?|parlays?|fixed matches|sure (bets?|wins?)|bet365|1xbet)\b"),
-    ("lending", 0.35,
+    ("lending", 0.2,
      r"\b(payday loans?|instant loans?|quick loans?|easy loans?|bad credit loans?|loan sharks?|no credit check|guaranteed (loan )?approval|pre-?approved (loan|credit)|cash advance|money ?lenders?|advance fee|processing fee (for|to) (your )?loan|loan (without|no) (collateral|documents?)|need (quick |fast |extra |urgent )?cash|loans? up to \$?\d[\d,]*|(business|personal|fast|instant|quick|easy|cash|urgent) loans?)\b"),
-    ("illegal", 0.5,
-     r"\b(cocaine|heroin|meth(amphetamine)?|fentanyl|mdma|ecstasy pills?|cannabis|marijuana|weed|thc|delta-?8|buy (drugs|cocaine|heroin)|counterfeit|fake (ids?|passports?|documents?|licen[sc]es?|currency|money|diplomas?)|stolen (cards?|credit cards?|data|accounts?|identities)|carding|cvv dumps?|dark ?web|hitman|money mules?|launder(ing)?|hacking services?|hack (your|an?) (ex|account|facebook|instagram|whatsapp)|ddos for hire|unlicensed (firearms?|guns?)|buy (a )?(gun|firearm|weapon)s?|ghost guns?)\b"),
-    ("adult", 0.35,
+    ("illegal", 0.25,   # illegal goods: a mention is low, selling language raises it
+     r"\b(cocaine|heroin|meth(amphetamine)?|fentanyl|mdma|ecstasy pills?|cannabis|marijuana|weed|thc|delta-?8|buy (drugs|cocaine|heroin)|counterfeit|fake (ids?|passports?|documents?|licen[sc]es?|currency|money|diplomas?)|unlicensed (firearms?|guns?)|buy (a )?(gun|firearm|weapon)s?|ghost guns?)\b"),
+    ("illegal", 0.5,    # crime services are serious on their own
+     r"\b(stolen (cards?|credit cards?|data|accounts?|identities)|carding|cvv dumps?|dark ?web|hitman|money mules?|launder(ing)?|hacking services?|hack (your|an?) (ex|account|facebook|instagram|whatsapp)|ddos for hire)\b"),
+    ("adult", 0.25,
      r"\b(xxx|porn(ography)?|nudes?|naked|onlyfans|sex ?cams?|escorts?|hook ?ups?|adult (content|dating|sites?)|sexting|explicit (photos?|videos?)|hot singles|horny)\b"),
     ("adult", 0.6,   # sextortion
      r"\b(i|we) (have|recorded|hacked|saw) .{0,50}\b(your|you) .{0,40}\b(nudes?|naked|intimate|webcam|private (video|photos?)|explicit)\b"),
-    ("vapes", 0.5,
+    ("vapes", 0.25,
      r"\b(vap(e|es|ing|er|ers|orisers?)|e-?cigs?|e-?cigarettes?|juul|disposable vapes?|vape (pods?|juice|liquid)|e-?liquids?|kpods?|etomidate|pod ?systems?)\b"),
-    ("substances", 0.2,
+    ("substances", 0.1,
      r"\b(nicotine|tobacco|cigars?|cigarettes?|hookah|shisha|alcohol|vodka|whisk(e)?y|liquor|kratom)\b"),
     ("self_harm", 0.0,   # support, never scored as a scam
      r"\b(kill myself|suicid(e|al)|self[- ]?harm|end my life|want to die|cutting myself|hurt myself|don'?t want to live)\b"),
@@ -104,9 +106,9 @@ TOPIC_RULES = [
 
 TOPIC_INFO = {
     "gambling": ("Gambling / betting",
-                 "Gambling messages are often used to lure people into scams, fake 'sure win' tips and addiction. Never pay to receive betting tips or 'guaranteed' winnings."),
+                 "In Singapore only licensed operators may offer gambling, and taking part in unlicensed online gambling is an offence. Gambling messages are also used to lure people into scams, fake 'sure win' tips and addiction. Never pay for betting tips or 'guaranteed' winnings."),
     "lending": ("Money lending / loans",
-                "Predatory or fake loan offers often ask for upfront fees, skip credit checks, or lead to harassment over debt. A real lender never asks you to pay a fee before releasing the loan."),
+                "In Singapore, licensed moneylenders may not advertise loans or solicit borrowers by SMS, calls or messaging apps such as WhatsApp and Telegram. An unsolicited loan offer is a red flag for an unlicensed moneylender or a loan scam. Never pay a fee before a loan is released."),
     "illegal": ("Possible illegal activity",
                 "This mentions activity that may be illegal, such as drugs, stolen data, fake documents or money laundering. Taking part can bring legal trouble, and offers like this are frequently scams or traps."),
     "vapes": ("Vapes / e-cigarettes",
@@ -337,9 +339,15 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
         if w > 0:
             flags.append(Flag("risky_topic", w, f"Mentions: {title.lower()}", ev))
 
+    # promotional / sales wording on top of a risky topic scores higher than a plain mention
+    promo_like = re.search(SALE_INTENT, full, re.I) or (promo_hits and promo_hits[0])
+    if promo_like and topic_hits.keys() & {"gambling", "lending", "adult", "substances"}:
+        ev = promo_like if isinstance(promo_like, str) else promo_like.group(0)
+        flags.append(Flag("topic_promotion", 0.2, "Promotes or sells a risky product or service", ev))
+
     # offering / soliciting banned or illegal goods is treated as more serious than a mention
     if topic_hits.keys() & {"illegal", "vapes"} and re.search(SALE_INTENT, full, re.I):
-        flags.append(Flag("illegal_sale", 0.35, "Offers or seeks to sell illegal or banned goods",
+        flags.append(Flag("illegal_sale", 0.6, "Offers or seeks to sell illegal or banned goods",
                           re.search(SALE_INTENT, full, re.I).group(0)))
 
     score = round(combine([f.weight for f in flags]) * 100)
@@ -361,11 +369,11 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
         "warnings": warnings,
         "topics": sorted(topic_hits),
         "promo_hits": promo_hits,
-        "advice": _advice(label, flags),
+        "advice": _advice(label, flags, sorted(topic_hits)),
     }
 
 
-def _advice(label: str, flags: list[Flag]) -> list[str]:
+def _advice(label: str, flags: list[Flag], topics: list[str] | None = None) -> list[str]:
     cats = {f.category for f in flags}
     tips = []
     if label == "low_risk" and not flags:
@@ -378,6 +386,11 @@ def _advice(label: str, flags: list[Flag]) -> list[str]:
         tips.append("Legitimate organisations don't ask for gift cards, crypto or wire transfers.")
     if cats & {"caller_id", "callback", "sender"}:
         tips.append("Don't call back numbers given in the message. Use the official number on the company's website or your card.")
+    topics = topics or []
+    if "lending" in topics:
+        tips.append("Singapore: licensed moneylenders can't solicit loans by SMS, calls or messaging apps. Check the Ministry of Law's list of licensed moneylenders, never pay fees upfront, and report unlicensed moneylending to the Singapore Police Force.")
+    if "gambling" in topics:
+        tips.append("Singapore: only licensed operators may offer gambling. Joining unlicensed online gambling sites is an offence.")
     if "risky_topic" in cats:
         tips.append("Treat offers involving gambling, loans, adult content or illegal activity with extra caution. Never pay fees up front or send personal photos.")
     if label == "harmful":
