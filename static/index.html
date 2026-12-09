@@ -54,6 +54,7 @@
         <button data-s="2">Delivery fee</button>
         <button data-s="3">Prize call</button>
         <button data-s="4">Legit message</button>
+        <button data-s="5">Loan spam</button>
       </div>
       <label>Channel</label>
       <select id="channel"><option value="sms">SMS / chat</option><option value="email">Email</option><option value="call">Phone call</option><option value="message">Other</option></select>
@@ -82,7 +83,8 @@ const SAMPLES = [
  {channel:"email", sender:"PayPal Support <service@gmail.com>", subject:"Final notice: confirm your payment", text:"Dear customer,\n\nWe noticed unusual activity. Click here to confirm your account: http://paypa1.com.account-verify.top/login\nProvide your password and card number to avoid legal action.\n\nPayPal Security Team"},
  {channel:"sms", sender:"unknown", subject:"", text:"Your package is on hold. Pay the customs fee of $2.99 here: bit.ly/3xYzAbC"},
  {channel:"call", sender:"Private", subject:"", text:"Congratulations, you have won a cash prize! To claim your reward, buy gift cards and read us the codes. Do not tell anyone. Call 555-0101-8899 right away."},
- {channel:"sms", sender:"+1 415 555 0123", subject:"", text:"Hey, running 10 mins late for lunch. Table is under Sam. See you at https://www.google.com/maps"}
+ {channel:"sms", sender:"+1 415 555 0123", subject:"", text:"Hey, running 10 mins late for lunch. Table is under Sam. See you at https://www.google.com/maps"},
+ {channel:"sms", sender:"", subject:"", text:"NEED CASH? SPECIAL OFFER!\nLOANS UP TO $300,000\nBUSINESS & PERSONAL LOANS\nFAST | EASY | LOW RATES\n100% L0CAL Company\nWS:https://hellosg.app/kaydencredithelp"}
 ];
 const $ = id => document.getElementById(id);
 document.querySelectorAll('.samples button').forEach(b => b.onclick = () => {
@@ -91,8 +93,8 @@ document.querySelectorAll('.samples button').forEach(b => b.onclick = () => {
   analyze();
 });
 const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function colorFor(label){ return label==='likely_scam' ? 'var(--red)' : label==='suspicious' ? 'var(--amber)' : 'var(--green)'; }
-const NAMES = {likely_scam:'LIKELY SCAM', suspicious:'SUSPICIOUS', low_risk:'LOW RISK'};
+function colorFor(label){ return label==='spam' ? 'var(--accent)' : label==='likely_scam' ? 'var(--red)' : label==='suspicious' ? 'var(--amber)' : 'var(--green)'; }
+const NAMES = {spam:'SPAM / PROMOTIONAL', likely_scam:'LIKELY SCAM', suspicious:'SUSPICIOUS', low_risk:'LOW RISK'};
 function highlight(text, flags){
   let out = esc(text);
   [...new Set(flags.map(f=>f.evidence).filter(e=>e && e.length>2 && text.includes(e)))]

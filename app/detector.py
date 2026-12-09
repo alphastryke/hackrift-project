@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass, asdict
 from urllib.parse import urlparse
 
-DETECTOR_VERSION = "rules-1.2"
+DETECTOR_VERSION = "rules-1.3"
 
 URL_RE = re.compile(r"""(?i)\b((?:https?://|www\.)[^\s<>"')]+|(?:[a-z0-9-]+\.)+(?:com|net|org|info|xyz|top|click|link|ly|co|io|ru|tk|ml|ga|cf|gq|support|zip|mov)(?:/[^\s<>"')]*)?)""")
 PHONE_RE = re.compile(r"(?<![\w@])(\+?\d[\d\-\s().]{7,}\d)(?![\w])")
@@ -87,7 +87,7 @@ TOPIC_RULES = [
     ("gambling", 0.35,
      r"\b(casino|sportsbook|betting (tips?|sites?|odds)|online bet(s|ting)?|place (a|your) bets?|gambl(e|ing|er)s?|slot machines?|poker|roulette|blackjack|bookmaker|wager(s|ing)?|parlays?|fixed matches|sure (bets?|wins?)|bet365|1xbet)\b"),
     ("lending", 0.35,
-     r"\b(payday loans?|instant loans?|quick loans?|easy loans?|bad credit loans?|loan sharks?|no credit check|guaranteed (loan )?approval|pre-?approved (loan|credit)|cash advance|money ?lenders?|advance fee|processing fee (for|to) (your )?loan|loan (without|no) (collateral|documents?))\b"),
+     r"\b(payday loans?|instant loans?|quick loans?|easy loans?|bad credit loans?|loan sharks?|no credit check|guaranteed (loan )?approval|pre-?approved (loan|credit)|cash advance|money ?lenders?|advance fee|processing fee (for|to) (your )?loan|loan (without|no) (collateral|documents?)|need (quick |fast |extra |urgent )?cash|loans? up to \$?\d[\d,]*|(business|personal|fast|instant|quick|easy|cash|urgent) loans?)\b"),
     ("illegal", 0.5,
      r"\b(cocaine|heroin|meth(amphetamine)?|fentanyl|mdma|ecstasy pills?|buy (drugs|cocaine|heroin)|counterfeit|fake (ids?|passports?|documents?|licen[sc]es?|currency|money|diplomas?)|stolen (cards?|credit cards?|data|accounts?|identities)|carding|cvv dumps?|dark ?web|hitman|money mules?|launder(ing)?|hacking services?|hack (your|an?) (ex|account|facebook|instagram|whatsapp)|ddos for hire|unlicensed (firearms?|guns?)|buy (a )?(gun|firearm|weapon)s?|ghost guns?)\b"),
     ("adult", 0.35,
@@ -114,6 +114,24 @@ TOPIC_INFO = {
     "self_harm": ("Self-harm / distress",
                   "This message mentions self-harm or suicide. If you or someone you know is struggling, you are not alone. In the US call or text 988, in the UK call Samaritans on 116 123, or contact your local emergency number or crisis line."),
 }
+
+
+# Promotional wording. Two or more distinct hits (or one plus shouting) with no strong scam
+# signal classifies the message as "spam" instead of leaving it as low risk / suspicious.
+PROMO_RULES = [
+    r"\b(special|exclusive|limited|best|amazing|great|hot) (offer|deal|price|promo(tion)?)s?\b",
+    r"\b\d{1,3}% (off|discount)\b",
+    r"\b(discount|coupon|promo(tion(al)?)? code|voucher|flash sale|big sale|clearance|buy one get one|bogo)\b",
+    r"\bfree (trial|shipping|delivery|quote|consultation|sample|estimate)\b",
+    r"\b(low (interest )?rates?|lowest (price|rates?)|cheapest|affordable)\b",
+    r"\b(apply|order|buy|shop|call|book|subscribe|sign up|register|enrol+) (now|today)\b",
+    r"\bfast\s*(\||&|and|,)?\s*easy\b",
+    r"\b(reply|text) stop\b|\bunsubscribe\b|\bopt[- ]out\b",
+    r"\b(terms (and|&) conditions|t&cs?) apply\b",
+    r"\bwhile (stocks?|supplies) last\b",
+]
+# a letter-digit-letter mix inside a word, such as L0CAL or fr33
+OBFUSCATED_RE = re.compile(r"\b[A-Za-z]+[01345][A-Za-z]{2,}\b")
 
 
 @dataclass
@@ -286,8 +304,18 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
             flags.extend(analyze_email_sender(sender, brands))
         else:
             flags.extend(analyze_phone(sender))
-    elif channel in {"sms", "call"}:
-        flags.append(Flag("caller_id", 0.15, "No sender / caller ID provided", "(none)"))
+
+    # obfuscated spelling (digits swapped for letters), ignoring links and emails
+    plain = URL_RE.sub(" ", no_emails)
+    m = OBFUSCATED_RE.search(plain)
+    if m:
+        flags.append(Flag("obfuscation", 0.2, "Digits used in place of letters to dodge spam filters", m.group(0)))
+
+    # promotional wording
+    promo_hits = [m.group(0) for pat in PROMO_RULES if (m := re.search(pat, full, re.I))]
+    shouting = any(f.category == "style" for f in flags)
+    if promo_hits:
+        flags.append(Flag("promo", 0.15, "Promotional / marketing wording", promo_hits[0]))
 
     # risky topics -> content warnings (+ score for most)
     topic_hits: dict[str, tuple[float, str]] = {}
@@ -305,6 +333,9 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
 
     score = round(combine([f.weight for f in flags]) * 100)
     label = "likely_scam" if score >= 65 else "suspicious" if score >= 35 else "low_risk"
+    # promotional but not clearly a scam: call it spam
+    if label != "likely_scam" and (len(promo_hits) >= 2 or (promo_hits and shouting)):
+        label = "spam"
     flags.sort(key=lambda f: f.weight, reverse=True)
     return {
         "score": score,
@@ -314,6 +345,7 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
         "phones": body_phones,
         "warnings": warnings,
         "topics": sorted(topic_hits),
+        "promo_hits": promo_hits,
         "advice": _advice(label, flags),
     }
 
@@ -333,6 +365,11 @@ def _advice(label: str, flags: list[Flag]) -> list[str]:
         tips.append("Don't call back numbers given in the message. Use the official number on the company's website or your card.")
     if "risky_topic" in cats:
         tips.append("Treat offers involving gambling, loans, adult content or illegal activity with extra caution. Never pay fees up front or send personal photos.")
+    if label == "spam":
+        tips.append("This looks like promotional spam. If you didn't ask for it, don't click or reply, and check any company is genuinely licensed before sharing details. Block the sender and delete it.")
+        return tips
+    if "obfuscation" in cats:
+        tips.append("Odd spellings like L0CAL are used to slip past spam filters. Honest businesses rarely write this way.")
     if label != "low_risk":
         tips.append("Report it (e.g. forward to your provider's spam line or reportphishing@apwg.org) and delete it.")
     return tips

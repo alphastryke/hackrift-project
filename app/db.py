@@ -91,6 +91,8 @@ def init_db() -> None:
 def classify_scam_type(label: str, flags: list[dict], text: str) -> str | None:
     if label == "low_risk":
         return None
+    if label == "spam":
+        return "promotional_spam"
     cats = {f["category"] for f in flags}
     if "prize" in cats:
         return "prize_lottery"
