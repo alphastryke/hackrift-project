@@ -288,3 +288,13 @@ def test_ui_fields_adapt_to_the_channel(client):
     assert fields["call"].replace(" ", "") == "{subject:false,audio:true}"
     assert fields["message"].replace(" ", "") == "{subject:true,audio:true}"
     assert '"sender_ph_email": "security@paypa1-alerts.com"' in html   # no phone-number hint for email
+
+
+def test_ui_phone_fields_accept_numbers_only(client):
+    """SMS and call senders are phone-only; a hidden caller is a checkbox that still sends "unknown"."""
+    html = client.get("/").text
+    assert "function phoneOnly() { return ['sms', 'call'].includes" in html
+    assert 'id="hiddenSender"' in html
+    assert "return 'unknown';" in html
+    flags = analyze("Your account will be suspended", "unknown", channel="call")["flags"]
+    assert "caller_id" in {f["category"] for f in flags}
