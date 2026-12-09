@@ -65,7 +65,7 @@ def test_analyze_scam(client):
     body = r.json()
     assert body["label"] == "likely_scam"
     assert set(body) == {"score", "label", "tier", "flags", "urls", "phones", "warnings", "topics",
-                         "promo_hits", "advice_ids", "advice"}
+                         "promo_hits", "advice_ids", "advice", "engine"}
 
 
 @pytest.mark.parametrize("payload", [
@@ -76,7 +76,7 @@ def test_analyze_scam(client):
 def test_analyze_returns_detector_output(client, payload):
     expected = analyze(payload.get("text", ""), payload.get("sender", ""),
                        payload.get("subject", ""), payload.get("channel", "message"))
-    assert client.post("/api/analyze", json=payload).json() == expected
+    assert client.post("/api/analyze", json=payload).json() == {**expected, "engine": "rules"}
 
 
 def test_analyze_defaults(client):
@@ -135,7 +135,7 @@ def test_audio_result_matches_detector(client, fake_transcript):
     body = upload(client, sender="+1 809 555 0101").json()
     assert body.pop("transcript") == text
     assert body.pop("language") == "en"
-    assert body == analyze(text, "+1 809 555 0101", "", "call")
+    assert body == {**analyze(text, "+1 809 555 0101", "", "call"), "engine": "rules"}
 
 
 @pytest.mark.parametrize("suffix", sorted(main.AUDIO_SUFFIXES))
@@ -238,3 +238,33 @@ def test_analyze_does_not_store_empty_or_sample_messages(client, saved):
     assert saved == []
     client.post("/api/analyze", json={"text": "a real message about lunch"})
     assert [row["text"] for row in saved] == ["a real message about lunch"]
+
+
+# ---------------------------------------------------------------------------
+# Engine selection through the API
+# ---------------------------------------------------------------------------
+
+def test_analyze_uses_ai_engine_when_selected(client, fake_ai):
+    fake_ai({"score": 88, "summary": "Phishing."})
+    body = client.post("/api/analyze", json={"text": "hi"}).json()
+    assert (body["engine"], body["score"], body["summary"]) == ("ai", 88, "Phishing.")
+
+
+def test_analyze_falls_back_when_ai_fails(client, fake_ai):
+    fake_ai(TimeoutError())
+    r = client.post("/api/analyze", json={"text": "Pay with gift cards, urgent"})
+    assert r.status_code == 200
+    assert (r.json()["engine"], r.json()["fallback_reason"]) == ("rules", "ai_error")
+
+
+def test_audio_uses_ai_engine_when_selected(client, fake_transcript, fake_ai):
+    fake_transcript("hello there")
+    fake_ai({"score": 70})
+    body = upload(client).json()
+    assert (body["engine"], body["score"], body["transcript"]) == ("ai", 70, "hello there")
+
+
+def test_ai_result_is_stored_with_ai_score(client, fake_ai, saved):
+    fake_ai({"score": 90})
+    client.post("/api/analyze", json={"text": "a real message about lunch"})
+    assert (saved[0]["result"]["engine"], saved[0]["result"]["score"]) == ("ai", 90)

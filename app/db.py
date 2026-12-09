@@ -155,7 +155,8 @@ def save_analysis(*, result: dict, text: str, sender: str, subject: str, channel
                 audio_type=audio_type,
                 risk_score=result["score"], risk_label=result["label"],
                 scam_type=classify_scam_type(result["label"], result["flags"], text),
-                detector_version=DETECTOR_VERSION,
+                # AI-scored results are marked so they aren't mistaken for rules output
+                detector_version=("ai+" if result.get("engine") == "ai" else "") + DETECTOR_VERSION,
             )
             for f in result["flags"]:
                 conv.flags.append(Flag(category=f["category"], weight=f["weight"], reason=f["reason"],

@@ -42,3 +42,32 @@ def fake_transcript(monkeypatch):
         monkeypatch.setattr(main.transcribe, "transcribe_bytes", fake)
         return calls
     return set_result
+
+
+@pytest.fixture
+def fake_ai(monkeypatch):
+    """Install a fake AI backend and select the AI engine.
+
+    Call it with a dict to return, or an exception to raise. It returns a list
+    of the argument tuples the backend was called with.
+    """
+    from app import engine
+
+    calls = []
+
+    def set_result(result):
+        def fake(*args):
+            calls.append(args)
+            if isinstance(result, Exception):
+                raise result
+            return result
+        monkeypatch.setattr(engine, "AI_BACKEND", fake)
+        monkeypatch.setenv("SCAM_ENGINE", "ai")
+        return calls
+    return set_result
+
+
+@pytest.fixture(autouse=True)
+def default_engine(monkeypatch):
+    """Tests start on the default rules engine regardless of the caller's environment."""
+    monkeypatch.delenv("SCAM_ENGINE", raising=False)

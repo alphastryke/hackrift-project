@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from .detector import analyze
+from .engine import analyze_message
 from . import db, i18n
 from .samples import SAMPLES, is_sample
 from . import transcribe
@@ -65,7 +65,7 @@ class AnalyzeRequest(BaseModel):
 
 @app.post("/api/analyze")
 def analyze_endpoint(req: AnalyzeRequest):
-    result = analyze(req.text, req.sender, req.subject, req.channel)
+    result = analyze_message(req.text, req.sender, req.subject, req.channel)
     # Demo messages from the sample buttons are never stored.
     if req.save and req.text.strip() and not is_sample(req.text):
         db.save_analysis(result=result, text=req.text, sender=req.sender, subject=req.subject,
@@ -139,7 +139,7 @@ async def analyze_audio(
         raise HTTPException(422, "No speech detected in the recording.")
     if channel not in {"message", "sms", "email", "call"}:
         channel = "call"
-    result = analyze(text, sender, "", channel)
+    result = analyze_message(text, sender, "", channel)
     await run_in_threadpool(lambda: db.save_analysis(
         result=result, text=text, sender=sender, subject="", channel=channel,
         source="audio_upload", audio_type=suffix))
