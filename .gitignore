@@ -1,3 +1,6 @@
 .venv/
 __pycache__/
 *.pyc
+scamshield.db
+*.db
+.scamshield_salt

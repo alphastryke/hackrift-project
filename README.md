@@ -7,7 +7,7 @@ Paste an SMS, chat message, email or call transcript, plus the sender (phone num
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-uvicorn app.main:app --reload
+uvicorn app.main:app --reload --no-access-log
 ```
 
 Open http://localhost:8000.
@@ -28,6 +28,25 @@ Open http://localhost:8000.
 
 - **Listen to call:** click the button, allow the microphone, and put the phone call on speakerphone. The browser transcribes speech live and the score refreshes every 3 seconds. Needs Chrome or Edge; Chrome sends the audio to Google for recognition. A web app can't tap call audio directly, because iOS and Android block that.
 - **Upload recording:** upload WAV, MP3, M4A, OGG, FLAC, AMR and similar files (25 MB max). The server transcribes them locally with faster-whisper and runs the same detector. `POST /api/analyze-audio` (multipart: `file`, optional `sender`).
+
+## Data storage (anonymous, write-only)
+
+Every analysis is saved to a local SQLite file, `scamshield.db`, created automatically on first start (git-ignored). Set `SCAMSHIELD_DB` to use another database such as Postgres.
+
+| Table | Contents |
+|---|---|
+| `conversations` | time (rounded to the hour), channel, source (`text_input`, `live_listen`, `audio_upload`), hashed sender, masked subject and content, audio file type, score, label, `scam_type`, detector version |
+| `flags` | one row per red flag: category, weight, reason, masked evidence |
+| `indicators` | phone/email hashes and link domains with `times_seen` and `times_flagged` |
+| `conversation_indicators` | links conversations to indicators |
+
+Privacy measures (`app/privacy.py`):
+- No accounts, IP addresses, device IDs or session IDs are stored.
+- Phone numbers, emails, long digit strings (OTPs, card numbers) and URL paths/queries are masked before saving. Names in greetings and sign-offs are masked on a best-effort basis.
+- Senders are stored as a salted hash (`SCAMSHIELD_SALT`, or an auto-generated `.scamshield_salt` file). Hidden caller IDs are stored as `hidden`.
+- Audio is never stored. Live listening saves once when you stop, not on every refresh.
+- No API endpoint reads stored data back.
+- Masking is pattern-based and will miss some details, so the UI asks users not to paste personal information.
 
 ## What it checks (`app/detector.py`)
 

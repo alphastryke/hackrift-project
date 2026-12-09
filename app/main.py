@@ -1,3 +1,5 @@
+import logging
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
@@ -7,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .detector import analyze
+from . import db
 from . import transcribe
 
 MAX_AUDIO_BYTES = 25 * 1024 * 1024
@@ -14,7 +17,17 @@ AUDIO_SUFFIXES = {".wav", ".mp3", ".m4a", ".mp4", ".ogg", ".oga", ".opus", ".web
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
 
-app = FastAPI(title="Scam Shield", version="0.1.0")
+# Privacy: don't print client IP addresses in the console.
+logging.getLogger("uvicorn.access").disabled = True
+
+
+@asynccontextmanager
+async def lifespan(_app):
+    db.init_db()
+    yield
+
+
+app = FastAPI(title="Scam Shield", version="0.2.0", lifespan=lifespan)
 
 
 class AnalyzeRequest(BaseModel):
@@ -22,11 +35,17 @@ class AnalyzeRequest(BaseModel):
     sender: str = Field("", max_length=320, description="Phone number, caller ID or email address")
     subject: str = Field("", max_length=500)
     channel: str = Field("message", pattern="^(message|sms|email|call)$")
+    source: str = Field("text_input", pattern="^(text_input|live_listen)$")
+    save: bool = Field(True, description="Store an anonymised copy. Live listening sets this to false while the call is in progress.")
 
 
 @app.post("/api/analyze")
 def analyze_endpoint(req: AnalyzeRequest):
-    return analyze(req.text, req.sender, req.subject, req.channel)
+    result = analyze(req.text, req.sender, req.subject, req.channel)
+    if req.save and (req.text.strip() or req.subject.strip()):
+        db.save_analysis(result=result, text=req.text, sender=req.sender, subject=req.subject,
+                         channel=req.channel, source=req.source)
+    return result
 
 
 @app.post("/api/analyze-audio")
@@ -55,6 +74,9 @@ async def analyze_audio(
     if channel not in {"message", "sms", "email", "call"}:
         channel = "call"
     result = analyze(text, sender, "", channel)
+    await run_in_threadpool(lambda: db.save_analysis(
+        result=result, text=text, sender=sender, subject="", channel=channel,
+        source="audio_upload", audio_type=suffix))
     result["transcript"] = text
     return result
 

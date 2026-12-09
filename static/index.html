@@ -40,7 +40,8 @@
 <body>
 <main>
   <h1>🛡️ Scam Shield</h1>
-  <div class="sub">Paste a message, email or caller ID and see what looks suspicious. Prototype: rule-based, runs locally, nothing is stored.</div>
+  <div class="sub">Paste a message, email or caller ID and see what looks suspicious. Prototype: rule-based detection.</div>
+  <div class="sub" style="font-size:13px;margin-top:-12px">🔒 Messages you analyse are saved anonymously. Please avoid pasting personal details.</div>
   <div class="grid">
     <section class="card">
       <div class="samples">
@@ -145,7 +146,7 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null, listening = false, finalText = '', timer = null;
 async function liveAnalyze(extra){
   const body = currentBody(); body.text = (finalText + (extra||'')).trim(); if(!body.text) return;
-  body.channel = 'call';
+  body.channel = 'call'; body.save = false;   // saved once, when listening stops
   try {
     const r = await fetch('/api/analyze', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
     if(r.ok) render(await r.json(), body.text);
@@ -153,6 +154,8 @@ async function liveAnalyze(extra){
 }
 function stopListening(){
   listening = false; if(rec) rec.stop();
+  const finalBody = currentBody(); finalBody.channel = 'call'; finalBody.source = 'live_listen'; finalBody.text = $('text').value;
+  if(finalBody.text.trim()) fetch('/api/analyze', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(finalBody)}).catch(()=>{});
   $('listen').classList.remove('live'); $('listen').textContent = '🎙️ Listen to call';
   clearInterval(timer); setStatus('Stopped listening.');
 }
