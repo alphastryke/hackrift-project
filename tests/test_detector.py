@@ -306,6 +306,37 @@ def test_bare_credential_does_not_trigger_callback():
     assert "callback" not in cats
 
 
+@pytest.mark.parametrize("text", [
+    "Your Chase verification code is 482913. Chase will never ask for this code.",
+    "G-482913 is your Google verification code. Don't share it with anyone.",
+    "Your code is 5521. If you didn't request this, ignore this message.",
+    "Your password was changed. If this wasn't you, contact us in the app.",
+    "您的验证码是123456，请勿告诉他人。",
+    "请勿将验证码告诉他人",
+    "银行绝不会向您索取验证码 123456",
+    "Kod OTP anda 123456. Jangan kongsi kod ini.",
+    "Jangan kongsi kod OTP 123456",
+    "Bank tidak akan meminta kod OTP anda 123456",
+    "உங்கள் ஓடிபி 1234. யாருடனும் பகிர வேண்டாம்.",
+])
+def test_safety_notice_removes_credential_flag(text):
+    cats = [c for c, _ in flag_list(text)]
+    assert "credentials" not in cats and "secrecy" not in cats
+
+
+@pytest.mark.parametrize("text", [
+    "Never share your OTP. Verify at http://dbs-verify.top",
+    "We will never ask for your OTP, but read me the code now to cancel the transfer.",
+])
+def test_safety_notice_ignored_with_link_or_request(text):
+    assert "credentials" in [c for c, _ in flag_list(text)]
+
+
+def test_secrecy_outside_the_safety_notice_is_kept():
+    cats = [c for c, _ in flag_list("Do not tell anyone about this call. Never share your OTP with others.")]
+    assert "secrecy" in cats and "credentials" not in cats
+
+
 def test_bare_reasons_are_translated():
     from app import i18n
     result = i18n.localize(analyze("I forgot my wifi password"), "zh")
@@ -344,6 +375,9 @@ SCAMS = [
      "+1 809 555 0101", "sms", "likely_scam"),
     # asking for a code or a payment keeps full weight
     ("otp_request", "Your account has been suspended. Send us the OTP we just sent to restore access.", "", "sms", "suspicious"),
+    ("safety_notice_then_request",
+     "We will never ask for your OTP, but to cancel this transfer read me the code now.", "", "call", "suspicious"),
+    ("safety_notice_with_link", "Never share your OTP. Verify at http://dbs-verify.top", "", "sms", "suspicious"),
     ("bitcoin_fine", "Pay the fine in bitcoin within 24 hours or a warrant will be issued.", "", "sms", "suspicious"),
     ("ceo_gift_cards", "Hi, this is your CEO. I'm in a meeting, need you to buy gift cards now.", "", "sms", "likely_scam"),
     ("zh_otp_request", "您的账户已被冻结，请提供验证码以解冻。", "", "sms", "suspicious"),
@@ -370,7 +404,13 @@ LEGIT = [
     ("government_news", "The government announced new holidays. Congratulations to all graduates!", "", "message"),
     ("ceo_meeting", "Hi team, urgent: the CEO moved the all-hands to 3pm. Please update your calendars.", "", "message"),
     ("gift_card_birthday", "I got you a gift card for your birthday!", "", "message"),
+    ("dbs_otp", "DBS: Your OTP is 123456. Do not share this OTP with anyone. DBS will never ask for your OTP.", "DBS", "sms"),
+    ("google_otp", "G-482913 is your Google verification code. Don't share it with anyone.", "22000", "sms"),
+    ("password_changed", "Your password was changed. If this wasn't you, contact support in the app.", "", "email"),
+    ("zh_otp_notice", "您的验证码是123456，请勿告诉他人。", "", "sms"),
     ("zh_bitcoin_news", "比特币今天又涨了。", "", "message"),
+    ("ms_otp_notice", "Kod OTP anda ialah 123456. Jangan kongsi kod ini dengan sesiapa.", "", "sms"),
+    ("ta_otp_notice", "உங்கள் ஓடிபி 1234. யாருடனும் பகிர வேண்டாம்.", "", "sms"),
 ]
 
 

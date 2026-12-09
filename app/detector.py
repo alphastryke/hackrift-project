@@ -622,6 +622,33 @@ def _is_bare(cat: str, reason: str, pat: str, ml_key: str | None, text: str) -> 
     return False
 
 
+# Safety notices in genuine one-time-code and account messages ("Chase will never ask for
+# this code", "Do not share this OTP with anyone", "If you didn't request this...").
+_SAFETY_RE = re.compile(
+    rf"(?i)\bnever (ask|request|call|contact|message|text|sms|email)\w* (you )?(for |to (share|give|send|provide|disclose) )?[^.!?\n]{{0,30}}\b({_CRED_TERMS}|codes?|details)\b"
+    rf"|\b(do not|don'?t|never|not to) (share|disclose|give|tell|send|forward|reveal|show)\w* [^.!?\n]{{0,25}}\b({_CRED_TERMS}|codes?)\b"
+    rf"|\b(do not|don'?t|never) (share|disclose|give|tell|forward|reveal) (it|this|them) (with|to) (anyone|anybody|others|other people)\b"
+    rf"|\bif (you )?(didn'?t|did not|have not|haven'?t) (request|ask for|make|initiate|try)"
+    rf"|\bif this (wasn'?t|was not|is not|isn'?t) you\b"
+    rf"|({_CRED_ML}|此码)[^。!?！？]{{0,20}}(请勿|切勿|不要|勿)(将)?(其|它)?(告诉|透露|泄露|转发|分享|告知|提供)"
+    rf"|(请勿|切勿|不要|勿)(将)?[^，。]{{0,6}}({_CRED_ML})[^，。]{{0,6}}(告诉|透露|泄露|转发|分享|告知|提供)"
+    rf"|绝不会[^。]{{0,10}}(索取|要求|询问)|如非本人操作"
+    rf"|\bjangan (kongsi|beritahu|dedahkan|berikan|hantar)\w*[^.!?\n]{{0,30}}\b(kod|otp|kata laluan|pin)"
+    rf"|\b(kod|otp|kata laluan|pin)\b[^.!?\n]{{0,30}}\bjangan (kongsi|beritahu|dedahkan|berikan)"
+    rf"|\b(tidak|tak) akan (sekali-kali )?(meminta|bertanya)|\bjika anda tidak (meminta|membuat)"
+    rf"|(யாருடனும்|யாரிடமும்|எவருடனும்)\s*(\S+\s+)?(பகிர|சொல்ல|கொடுக்க)\S*\s*வேண்டாம்|ஒருபோதும் கேட்க மாட்டோம்")
+
+
+def _apply_safety_notice(flags: list[Flag], text: str, has_links: bool) -> list[Flag]:
+    """A safety notice with no link and no request for the code means the message is warning
+    you, not asking: drop the credential flag, and the "secrecy" flag that "Do not share"
+    would otherwise raise."""
+    notices = [m.group(0).lower() for m in _SAFETY_RE.finditer(text)]
+    if not notices or has_links or _asks("credentials", text):
+        return flags
+    return [f for f in flags if f.category != "credentials"
+            and not (f.category == "secrecy" and any(f.evidence.lower() in n for n in notices))]
+
 
 def _settle_bare_flags(flags: list[Flag], bare: set[int], has_links: bool) -> list[Flag]:
     """Keep bare keywords at full weight when the message has a link or another scam signal.
@@ -992,6 +1019,7 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
                           "Offers a service but only gives a personal WhatsApp or phone contact, with no company name, licence or website",
                           _ev(chat_cue) if chat_cue else body_phones[0]))
 
+    flags = _apply_safety_notice(flags, full, bool(urls))
     flags = _settle_bare_flags(flags, bare, bool(urls))
 
     score = round(combine([f.weight for f in flags]) * 100)
