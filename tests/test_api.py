@@ -27,7 +27,7 @@ def test_index_serves_ui(client):
     r = client.get("/")
     assert r.status_code == 200
     assert "text/html" in r.headers["content-type"]
-    assert "Scam Shield" in r.text
+    assert "SureOrNot" in r.text
 
 
 def test_static_mount(client):
