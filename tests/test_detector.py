@@ -381,6 +381,13 @@ SCAMS = [
     ("bitcoin_fine", "Pay the fine in bitcoin within 24 hours or a warrant will be issued.", "", "sms", "suspicious"),
     ("ceo_gift_cards", "Hi, this is your CEO. I'm in a meeting, need you to buy gift cards now.", "", "sms", "likely_scam"),
     ("zh_otp_request", "您的账户已被冻结，请提供验证码以解冻。", "", "sms", "suspicious"),
+    # the moneylender sample in Chinese, Malay and Tamil (machine-translated wording)
+    ("zh_moneylender_ad", "持牌放贷机构\n银行贷款遭拒？不妨考虑我们公司\n无需押金，不收任何手续费\n30分钟内完成审批\n"
+     "贷款额度：5,000 – 300,000 新元\n利率仅 1.11%\nWhatsApp：86739756（联系人：Wilson）\nwww.rmrcredit.com", "", "sms", "likely_scam"),
+    ("ms_moneylender_ad", "Pemberi pinjaman wang berlesen\nBank tolak pinjaman anda? Cuba syarikat kami\nTiada deposit, tiada yuran\n"
+     "Kelulusan dalam masa 30 minit\nKadar faedah hanya 1.11%\nWhatsApp: 86739756 (Wilson)\nwww.rmrcredit.com", "", "sms", "likely_scam"),
+    ("ta_moneylender_ad", "உரிமம் பெற்ற கடன் வழங்குநர்\nவங்கி கடனை நிராகரித்ததா? எங்கள் நிறுவனத்தை முயற்சிக்கவும்\n"
+     "வைப்புத்தொகை இல்லை, கட்டணம் இல்லை\n30 நிமிடங்களில் ஒப்புதல்\nவட்டி விகிதம் வெறும் 1.11%\nWhatsApp: 86739756 (Wilson)", "", "sms", "likely_scam"),
     ("ms_bitcoin_fine", "Bayar denda dengan bitcoin dalam masa 24 jam.", "", "sms", "suspicious"),
 ]
 
@@ -409,6 +416,13 @@ LEGIT = [
     ("password_changed", "Your password was changed. If this wasn't you, contact support in the app.", "", "email"),
     ("zh_otp_notice", "您的验证码是123456，请勿告诉他人。", "", "sms"),
     ("zh_bitcoin_news", "比特币今天又涨了。", "", "message"),
+    # ordinary messages that share words with loan ads
+    ("zh_home_loan", "我的房屋贷款终于批了，好开心", "", "message"),
+    ("zh_loan_rejected", "银行贷款被拒了，好烦", "", "message"),
+    ("zh_no_fee_restaurant", "这家餐厅不收任何服务费，30分钟内上菜", "", "message"),
+    ("ms_home_loan", "Pinjaman perumahan saya diluluskan bank minggu lepas", "", "message"),
+    ("ms_no_deposit_rental", "Sewa basikal tanpa deposit di sini", "", "message"),
+    ("ta_no_service_charge", "இந்த உணவகத்தில் சேவைக் கட்டணம் இல்லை", "", "message"),
     ("ms_otp_notice", "Kod OTP anda ialah 123456. Jangan kongsi kod ini dengan sesiapa.", "", "sms"),
     ("ta_otp_notice", "உங்கள் ஓடிபி 1234. யாருடனும் பகிர வேண்டாம்.", "", "sms"),
 ]
