@@ -40,20 +40,29 @@ Scam Shield is a hackathon prototype, tuned for Singapore. You paste an SMS, cha
 
 ## Known issues, in priority order
 
-1. **False positives** (tests marked `xfail` in `tests/test_detector.py` and `tests/test_checks.py`).
-   - Brand names are matched as substrings of the whole host, so `groups.google.com` matches "ups" and `pineapple.com` matches "apple".
-   - Single keywords ("password", "bitcoin", "congratulations", "government", "CEO") score above `low_risk` even when nothing is being asked for (a bitcoin news chat scores 82, `likely_scam`).
-   - A genuine bank code text that says "will never ask for this code" is flagged.
+1. **False positives** (tests marked `xfail` in `tests/test_detector.py` and `tests/test_checks.py`; scores below are on current `main`).
+   - **Brand substrings in link hosts** (`analyze_url`, 0.6). The brand check strips dots and hyphens from the whole host and looks for each brand as a substring, so `groups.google.com` and `groups.io` match "ups", `pineapple.com` matches "apple", and `firstbank.com` and `virsa.com` match "irs". A real brand domain only skips its own brand, so `groups.google.com` is still checked against "ups".
+   - **Brand substrings in email display names** (`analyze_email_sender`, 0.55). `b in display` is a plain substring test, so "Support Groups <help@gmail.com>" claims to be UPS and "Mary Pineapple <mary@outlook.com>" claims to be Apple. Not yet covered by an `xfail` test.
+   - **Multilingual patterns fire once per rule instead of once per category** (`analyze`, `_ml_match`). `ML_TEXT` is keyed by category, but `TEXT_RULES` has two `payment` rules. When the English pattern of the 0.65 "Demands payment to unlock…" rule doesn't match, its fallback is the whole multilingual `payment` pattern, which includes the bare word "bitcoin". So "Did you read that article about bitcoin prices?" gets both payment flags (0.65 and 0.5) and scores 82, `likely_scam`. Not yet covered by its own test (the `bitcoin_chat` `xfail` case hits it).
+   - **Bare keywords with no request.** "password" (45, `caution`), "verification code", "government" plus "Congratulations" (52, `suspicious`), "urgent" plus "CEO" (36, `caution`) score even when nothing is asked for.
+   - **Safety wording is not used.** A genuine bank code text that says "Chase will never ask for this code" scores 59, `suspicious` (credentials 0.45, plus callback 0.25 because credentials counts as an alarming flag).
 2. **Misses.** Each text rule counts only its first match, which under-scores prize scams (`prize_undercounted`). ("Account is locked" is now detected.)
 3. **Test coverage gap.** About 77% of `app/`. Largest gaps: `check_audio.py`, `install_audio.py`, `purge_samples.py` (untested), `i18n.py` (about 40%), and newer branches in `detector.py`, `db.py`, `privacy.py`, `transcribe.py` and `main.py`. Close it in its own PR.
 
-The proposed fix for item 1, as its own PR:
+The proposed fix for item 1. Each bullet group can be its own PR, in this order, with its `xfail` cases moved to the regular lists as they start passing:
 
-- Split the host into tokens on `.` and `-`.
-- Match a brand only as a whole token, as the start of a token, or after leetspeak substitution. Short brands (`ups`, `irs`, `dhl`) match only as whole tokens.
-- Skip brand checks when the domain belongs to any listed brand.
-- For credentials and payment terms, require a request ("send", "share", "read me", "pay with" and similar) before giving full weight. A bare mention gets a small weight.
-- Treat safety wording such as "will never ask for this code" as lowering the risk.
+1. **Brand matching** (`analyze_url`, `analyze_email_sender`).
+   - Split the host into tokens on `.`, `-` and `_`, as `gov_lookalike()` already does.
+   - Match a brand only as a whole token, as the start of a token (`paypal-secure`, `applesupport`), or after leetspeak substitution (`paypa1`). Short brands (four letters or fewer: `ups`, `usps`, `irs`, `dhl`) match only as whole tokens.
+   - Skip all brand checks when the registrable domain belongs to any listed brand, not only the brand being tested.
+   - In email display names, match brands as whole words (`\b{brand}\b`), as the body check already does.
+   - Keep the existing one-edit misspelling check for brands of five or more letters.
+2. **Multilingual fallback once per category** (`analyze`). Apply `_ml_match(cat, …)` to only one rule per category (the first, lowest-weight one), or split `ML_TEXT["payment"]` into an "unlock fee" pattern and an "unusual payment method" pattern that map to the matching English rules. Add a test that a bare "bitcoin" adds at most one payment flag.
+3. **Request context for credentials and payment terms** (`TEXT_RULES`). The credentials rule already has a "(tell|give|read|share|send|provide|confirm) me…" alternative; make that the full-weight (0.45) match, and give a bare mention of a credential or payment term a small weight (around 0.1). Do the same for the multilingual patterns where the request verbs are known.
+4. **Safety wording lowers the risk.** Phrases such as "will never ask for this code", "do not share this code", "if you didn't request this" remove the bare-credential flag (or cut it to near zero), as long as there is no request for the code and no link. A safety notice alone must not make the callback rule fire.
+5. **Lone authority or prize words** (`impersonation`, `prize`). "government", "CEO" and "Congratulations" count only with another scam signal (a link, a phone number to call, a request, a payment term); on their own they add nothing.
+
+Check each change against the scam samples in `tests/test_detector.py` and `app/samples.py`, so fixing false positives doesn't create misses.
 
 ## Engine architecture (decided)
 
