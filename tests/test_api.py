@@ -27,7 +27,7 @@ def test_index_serves_ui(client):
     r = client.get("/")
     assert r.status_code == 200
     assert "text/html" in r.headers["content-type"]
-    assert "Scam Shield" in r.text
+    assert "SureOrNot" in r.text
 
 
 def test_static_mount(client):
@@ -268,3 +268,33 @@ def test_ai_result_is_stored_with_ai_score(client, fake_ai, saved):
     fake_ai({"score": 90})
     client.post("/api/analyze", json={"text": "a real message about lunch"})
     assert (saved[0]["result"]["engine"], saved[0]["result"]["score"]) == ("ai", 90)
+
+
+def test_samples_endpoint_lists_the_demo_buttons(client):
+    ids = [s["id"] for s in client.get("/api/samples").json()]
+    assert ids == ["bank_sms", "phishing_email", "delivery_fee", "prize_call", "legit", "vape_ad", "fake_goods",
+                   "moneylender_ad", "job_scam", "casino_ad", "gov_payout", "wrong_number", "call_locked"]
+    labels = open("static/index.html", encoding="utf-8").read()
+    assert all(f'"s_{i}"' in labels for i in ids)   # every button has a label
+
+
+def test_ui_fields_adapt_to_the_channel(client):
+    """SMS: sender and message only. Email: subject, email-address sender. Call: caller ID and transcript tools."""
+    import re
+    html = client.get("/").text
+    fields = dict(re.findall(r"^\s+(sms|email|call|message):\s+(\{[^}]*\})", html, re.M))
+    assert fields["sms"].replace(" ", "") == "{subject:false,audio:false}"
+    assert fields["email"].replace(" ", "") == "{subject:true,audio:true}"
+    assert fields["call"].replace(" ", "") == "{subject:false,audio:true}"
+    assert fields["message"].replace(" ", "") == "{subject:true,audio:true}"
+    assert '"sender_ph_email": "security@paypa1-alerts.com"' in html   # no phone-number hint for email
+
+
+def test_ui_phone_fields_accept_numbers_only(client):
+    """SMS and call senders are phone-only; a hidden caller is a checkbox that still sends "unknown"."""
+    html = client.get("/").text
+    assert "function phoneOnly() { return ['sms', 'call'].includes" in html
+    assert 'id="hiddenSender"' in html
+    assert "return 'unknown';" in html
+    flags = analyze("Your account will be suspended", "unknown", channel="call")["flags"]
+    assert "caller_id" in {f["category"] for f in flags}

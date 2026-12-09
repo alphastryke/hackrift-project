@@ -2,7 +2,9 @@
 __pycache__/
 *.pyc
 scamshield.db
+sureornot.db
 *.db
 .scamshield_salt
+.sureornot_salt
 .coverage
 .pytest_cache/

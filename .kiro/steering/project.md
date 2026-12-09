@@ -2,21 +2,26 @@
 inclusion: always
 ---
 
-# Scam Shield: project steering
+# SureOrNot: project steering
 
 ## What this is
 
-Scam Shield is a hackathon prototype, tuned for Singapore. You paste an SMS, chat message, email or call transcript plus the sender, or upload or live-listen to a call, and it returns a 0-100 risk score, a tier, a label, the red flags it found, content warnings and advice. It reads English, Chinese, Malay and Tamil.
+SureOrNot is a hackathon prototype, tuned for Singapore. You paste an SMS, chat message, email or call transcript plus the sender, or upload or live-listen to a call, and it returns a 0-100 risk score, a tier, a label, the red flags it found, content warnings and advice. It reads English, Chinese, Malay and Tamil.
 
 - **Tiers** (`detector.TIERS`): `low_risk` under 25, `caution` 25-49, `suspicious` 50-74, `likely_scam` 75 and up. `label` is the tier, except that the rules can set the content labels `spam` (promotional) or `harmful` (illegal or banned goods) instead.
 - `app/engine.py`: `analyze_message()`, which the API calls. It always runs the rules, then optionally an AI scorer (see "Engine architecture").
 - `app/detector.py`: the rule-based detector (`DETECTOR_VERSION`). Regex text rules in four languages, URL, phone and email-sender checks, risky topics, government and family/boss impersonation, spoken-text clean-up (spoken links and numbers, speech-recognition mishearings). Weights combine as `1 - prod(1 - w)`. Advice is returned as `advice_ids` plus English `advice`.
 - `app/main.py`: FastAPI app. `POST /api/analyze`, `POST /api/analyze-audio`, `POST /api/transcribe` (live-listen segments, analyses and stores nothing), `GET /api/samples`, `GET /api/audio-status`, `GET /api/health`, and `/` serving the UI.
-- `app/db.py`, `app/privacy.py`: every analysis is stored anonymised and write-only (SQLite `scamshield.db` by default, `SCAMSHIELD_DB` to override). Text is masked, senders are salted hashes (`SCAMSHIELD_SALT`), times are rounded to the hour, self-harm text is withheld, sample messages and `save: false` requests are not stored. Nothing in the API reads stored data back.
+- `app/db.py`, `app/privacy.py`: every analysis is stored anonymised and write-only (SQLite `sureornot.db` by default, `SUREORNOT_DB` to override; an existing `scamshield.db` and the old `SCAMSHIELD_*` variable names still work). Text is masked, senders are salted hashes (`SUREORNOT_SALT`), times are rounded to the hour, self-harm text is withheld, sample messages and `save: false` requests are not stored. Nothing in the API reads stored data back.
 - `app/i18n.py`: translations of flag reasons, warnings and advice (`lang` = `en`, `zh`, `ms`, `ta`). Not yet reviewed by native speakers.
 - `app/samples.py`: demo messages for the UI's sample buttons; never stored. `app/purge_samples.py` removes ones saved before that rule.
 - `app/transcribe.py`: optional speech-to-text with faster-whisper. Install with `python -m app.install_audio`; diagnose with `python -m app.check_audio`.
 - `static/index.html`: single-page vanilla-JS UI in four languages, with live call listening (browser speech service, or "Transcribe on this server" mode).
+
+## Naming
+
+- The app is called **SureOrNot**. Don't use "Scam Shield" or "ScamShield" as its name: ScamShield is the Singapore government's anti-scam service.
+- Mentions of the government's ScamShield helpline (1799) and app in advice text are intentional and must stay, because they send users to the real service.
 
 ## Git and PR workflow
 
@@ -30,13 +35,13 @@ Scam Shield is a hackathon prototype, tuned for Singapore. You paste an SMS, cha
 
 - Run `pip install -r requirements-dev.txt`, then `pytest`. CI (`.github/workflows/ci.yml`) runs the same suite on Python 3.10-3.13 for every PR and every push to `main`, with a coverage report.
 - Tests never load the Whisper model or call an AI service. API tests fake `transcribe.transcribe_bytes` with the `fake_transcript` fixture, and the AI backend with the `fake_ai` fixture (both in `tests/conftest.py`). An autouse fixture unsets `SCAM_ENGINE`, so tests start on the rules engine.
-- Tests write to a temporary database (`SCAMSHIELD_DB` and `SCAMSHIELD_SALT` are set in `tests/conftest.py`). API tests that check storage use the `saved` fixture in `tests/test_api.py`.
+- Tests write to a temporary database (`SUREORNOT_DB` and `SUREORNOT_SALT` are set in `tests/conftest.py`). API tests that check storage use the `saved` fixture in `tests/test_api.py`.
 - Record known detection mistakes as tests marked `xfail`. `xfail_strict = true` is set in `pytest.ini`, so a fix that makes one pass fails the suite until its marker is removed. When you fix one of these:
   1. remove its `xfail` marker;
   2. move the case into the regular scam or legitimate sample lists;
   3. update "Known limitations" in the README.
-- Target: line coverage of `app/` at 100%. Add tests with any behaviour change. Currently about 80%, because the prototype code merged in PR #6 is only partly tested (see "Known issues"). CI reports coverage but does not enforce a minimum.
-- Don't commit `.venv/`, `.pytest_cache/`, `__pycache__/`, `.coverage`, `*.db` or `.scamshield_salt`.
+- Target: line coverage of `app/` at 100%. Add tests with any behaviour change. Currently about 77%, because the prototype code merged in PR #6 is only partly tested (see "Known issues"). CI reports coverage but does not enforce a minimum.
+- Don't commit `.venv/`, `.pytest_cache/`, `__pycache__/`, `.coverage`, `*.db`, `.sureornot_salt` or `.scamshield_salt`.
 
 ## Known issues, in priority order
 
@@ -58,7 +63,7 @@ These keep false positives down. Keep them when changing the detector, and check
 
 ## Engine architecture (decided)
 
-Scam Shield is a hybrid with two engines:
+SureOrNot is a hybrid with two engines:
 
 - **Default: AI-integrated scorer.** An LLM produces the risk score. The rule flags are passed to it as input and kept in the response as the explainable evidence.
 - **Fallback: the static rules.** They answer when the AI is not configured, times out, errors or returns an invalid score. The rules stay a permanent, maintained engine, so rule fixes are not wasted work.

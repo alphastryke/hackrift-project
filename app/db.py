@@ -1,7 +1,7 @@
 """Database models and the save_analysis() helper (SQLite via SQLAlchemy).
 
 The database is write-only from the app's point of view: nothing in the API
-reads conversations back. Set SCAMSHIELD_DB to use another database
+reads conversations back. Set SUREORNOT_DB to use another database
 (e.g. postgresql+psycopg://user:pass@host/db).
 """
 from __future__ import annotations
@@ -20,10 +20,24 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, rela
 from . import privacy
 from .detector import DETECTOR_VERSION
 
-log = logging.getLogger("scamshield.db")
+log = logging.getLogger("sureornot.db")
 
-_default = Path(__file__).resolve().parent.parent / "scamshield.db"
-DATABASE_URL = os.getenv("SCAMSHIELD_DB", f"sqlite:///{_default}")
+_ROOT = Path(__file__).resolve().parent.parent
+
+
+def database_url(env=os.environ, root: Path = _ROOT) -> str:
+    """SUREORNOT_DB, else the older SCAMSHIELD_DB name, else a SQLite file in the project folder.
+
+    A scamshield.db created before the app was renamed keeps being used, so no stored data is left behind.
+    """
+    url = env.get("SUREORNOT_DB") or env.get("SCAMSHIELD_DB")
+    if url:
+        return url
+    new, old = root / "sureornot.db", root / "scamshield.db"
+    return f"sqlite:///{old if old.exists() and not new.exists() else new}"
+
+
+DATABASE_URL = database_url()
 engine = create_engine(DATABASE_URL, future=True)
 
 

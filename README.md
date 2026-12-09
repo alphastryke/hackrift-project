@@ -1,4 +1,4 @@
-# Scam Shield (hackathon prototype)
+# SureOrNot (hackathon prototype)
 
 Paste an SMS, chat message, email or call transcript, plus the sender (phone number, caller ID or email address). The app returns a 0-100 risk score, a label (`low_risk`, `suspicious`, `likely_scam`, or `spam` for promotional messages that don't look like scams, or `harmful` for offers to sell illegal or banned goods), the red flags it found, and advice.
 
@@ -77,7 +77,9 @@ Use the language selector at the top right. It translates the whole page and the
 
 ## Data storage (anonymous, write-only)
 
-Every analysis is saved to a local SQLite file, `scamshield.db`, created automatically on first start (git-ignored). Set `SCAMSHIELD_DB` to use another database such as Postgres.
+
+The app was renamed from Scam Shield. An existing `scamshield.db` or `.scamshield_salt` from before the rename keeps being used, and the old `SCAMSHIELD_DB` / `SCAMSHIELD_SALT` variable names still work. References to the government's ScamShield helpline (1799) and app are intentional: they point users to the official service.
+Every analysis is saved to a local SQLite file, `sureornot.db`, created automatically on first start (git-ignored). Set `SUREORNOT_DB` to use another database such as Postgres.
 
 | Table | Contents |
 |---|---|
@@ -89,7 +91,7 @@ Every analysis is saved to a local SQLite file, `scamshield.db`, created automat
 Privacy measures (`app/privacy.py`):
 - No accounts, IP addresses, device IDs or session IDs are stored.
 - Phone numbers, emails, long digit strings (OTPs, card numbers) and URL paths/queries are masked before saving. Names in greetings and sign-offs are masked on a best-effort basis.
-- Senders are stored as a salted hash (`SCAMSHIELD_SALT`, or an auto-generated `.scamshield_salt` file). Hidden caller IDs are stored as `hidden`.
+- Senders are stored as a salted hash (`SUREORNOT_SALT`, or an auto-generated `.sureornot_salt` file). Hidden caller IDs are stored as `hidden`.
 - Audio is never stored. Live listening saves once when you stop, not on every refresh.
 - The Analyze button stays disabled until there is message text, and the server also refuses to store an empty message, so there are no empty rows. Sample messages from the demo buttons are never stored (the server recognises them, see `app/samples.py`).
 - No API endpoint reads stored data back.

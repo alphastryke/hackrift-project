@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Scam Shield</title>
+<title>SureOrNot</title>
 <style>
   :root { --bg:#0f172a; --card:#1e293b; --text:#e2e8f0; --muted:#94a3b8; --green:#22c55e; --amber:#f59e0b; --red:#ef4444; --accent:#38bdf8; --purple:#d946ef; --orange:#f97316; }
   * { box-sizing:border-box; }
@@ -41,6 +41,7 @@
   .tier b { font-weight:600; } .tier.on { border-color:var(--tc); color:var(--text); background:#0f172a; box-shadow:0 0 0 1px var(--tc); }
   input[type=checkbox] { width:auto; margin-right:6px; vertical-align:middle; } label.check { display:flex; align-items:center; margin-top:12px; }
   button:disabled { opacity:.45; cursor:not-allowed; }
+  .note { font-size:12px; color:var(--amber); margin-top:4px; }
   #status { font-size:13px; color:var(--muted); margin-top:8px; min-height:18px; }
   ul { padding-left:20px; } .empty { color:var(--muted); }
   mark { background:#7f1d1d; color:#fff; border-radius:3px; padding:0 2px; }
@@ -50,7 +51,7 @@
 <body>
 <main>
   <div class="top">
-    <h1>🛡 Scam Shield</h1>
+    <h1>🛡 SureOrNot</h1>
     <div class="langbox"><label for="lang" data-i18n="lang_label">Language</label>
       <select id="lang"><option value="en">English</option><option value="zh">中文</option><option value="ms">Bahasa Melayu</option><option value="ta">தமிழ்</option></select></div>
   </div>
@@ -61,12 +62,17 @@
       <div class="samples"><span data-i18n="samples_label"></span> <span id="sampleButtons"></span></div>
       <label data-i18n="channel"></label>
       <select id="channel"><option value="sms" data-i18n="ch_sms"></option><option value="email" data-i18n="ch_email"></option><option value="call" data-i18n="ch_call"></option><option value="message" data-i18n="ch_message"></option></select>
-      <label data-i18n="sender"></label>
-      <input id="sender" placeholder="+65 9123 4567, unknown, security@paypa1-alerts.com">
-      <label data-i18n="subject"></label>
-      <input id="subject">
-      <label data-i18n="message"></label>
-      <textarea id="text" data-i18n-ph="message_ph"></textarea>
+      <label id="senderLabel" for="sender"></label>
+      <input id="sender" autocomplete="off">
+      <label class="check" id="hiddenSenderField"><input type="checkbox" id="hiddenSender"> <span data-i18n="sender_hidden"></span></label>
+      <div class="note" id="senderNote" hidden></div>
+      <div id="subjectField">
+        <label data-i18n="subject" for="subject"></label>
+        <input id="subject">
+      </div>
+      <label id="messageLabel" for="text"></label>
+      <textarea id="text"></textarea>
+      <div id="audioFields">
       <label data-i18n="spoken_lang"></label>
       <select id="speechLang"><option value="auto" data-i18n="lang_auto"></option><option value="en">English</option><option value="zh">中文</option><option value="ms">Bahasa Melayu</option><option value="ta">தமிழ்</option></select>
       <label class="check"><input type="checkbox" id="serverMode"> <span data-i18n="server_mode"></span></label>
@@ -76,6 +82,7 @@
         <input id="audio" type="file" accept="audio/*,.opus,.ogg,.oga,.m4a,.aac,.amr,.3gp,.waptt,.wav,.mp3,.flac,.webm,.mp4" hidden>
       </div>
       <div id="status"></div>
+      </div>
       <button class="primary" id="go" data-i18n="analyze"></button>
     </section>
     <section class="card" id="result"><div class="empty" data-i18n="placeholder"></div></section>
@@ -97,6 +104,18 @@ const I18N = {
   "subject": "Subject (emails)",
   "message": "Message / transcript",
   "message_ph": "Paste the message here...",
+  "sender_ph": "+65 9123 4567, unknown, or security@paypa1-alerts.com",
+  "sender_sms": "Sender's phone number",
+  "sender_ph_sms": "+65 9123 4567",
+  "sender_email": "Sender's email address",
+  "sender_ph_email": "security@paypa1-alerts.com",
+  "sender_call": "Caller ID (phone number)",
+  "sender_ph_call": "+65 9123 4567",
+  "message_sms": "Message",
+  "message_email": "Email message",
+  "message_call": "Call transcript",
+  "message_ph_email": "Paste the email here...",
+  "message_ph_call": "Paste the transcript, or use Listen to call / Upload recording below...",
   "listen": "🎙 Listen to call",
   "stop": "⏹ Stop listening",
   "upload": "📁 Upload recording",
@@ -137,18 +156,13 @@ const I18N = {
   "l_low_risk": "LOW RISK",
   "l_caution": "CAUTION",
   "tiers": "Risk tiers",
-  "s_gambling_ad": "Betting ad",
   "s_fake_goods": "Fake goods ad",
   "s_bank_sms": "Bank SMS",
   "s_phishing_email": "Phishing email",
   "s_delivery_fee": "Delivery fee",
   "s_prize_call": "Prize call",
   "s_legit": "Legit message",
-  "s_loan_spam": "Loan spam",
   "s_vape_ad": "Vape ad",
-  "s_zh_bank": "Chinese bank SMS",
-  "s_ms_prize": "Malay prize SMS",
-  "s_ta_bank": "Tamil bank SMS",
   "c_urgency": "Urgency",
   "c_threat": "Threat",
   "c_credentials": "Credentials",
@@ -179,17 +193,15 @@ const I18N = {
   "c_romance": "Romance pattern",
   "c_family_impersonation": "Family impersonation",
   "c_hostage_scam": "Fake kidnapping",
-  "s_hostage_call": "Call: hostage scam",
   "s_gov_payout": "Gov payout scam",
   "s_call_locked": "Call: account locked",
-  "s_call_police": "Call: police scam",
   "s_wrong_number": "Wrong number",
-  "s_family_scam": "\"Hi Mum\" scam",
   "c_unverified_business": "Unverified business",
   "s_casino_ad": "Casino promo",
-  "s_instalment_ad": "Instalment plan ad",
   "s_moneylender_ad": "Moneylender ad",
-  "s_job_scam": "Easy-income offer"
+  "s_job_scam": "Easy-income offer",
+  "sender_hidden": "Number hidden / unknown",
+  "phone_only": "Only phone numbers can be entered here. Tick \"Number hidden / unknown\" if there is no number."
  },
  "zh": {
   "subtitle": "粘贴短信、电子邮件或来电号码，查看哪些地方可疑。原型版本：基于规则的检测。",
@@ -205,6 +217,18 @@ const I18N = {
   "subject": "主题（电子邮件）",
   "message": "信息／通话文字记录",
   "message_ph": "请在此粘贴信息……",
+  "sender_ph": "+65 9123 4567、unknown，或 security@paypa1-alerts.com",
+  "sender_sms": "发送者电话号码",
+  "sender_ph_sms": "+65 9123 4567",
+  "sender_email": "发件人电子邮件地址",
+  "sender_ph_email": "security@paypa1-alerts.com",
+  "sender_call": "来电显示（电话号码）",
+  "sender_ph_call": "+65 9123 4567",
+  "message_sms": "信息",
+  "message_email": "电子邮件内容",
+  "message_call": "通话文字记录",
+  "message_ph_email": "请在此粘贴电子邮件……",
+  "message_ph_call": "粘贴通话文字记录，或使用下方的“监听通话／上传录音”……",
   "listen": "🎙 监听通话",
   "stop": "⏹ 停止监听",
   "upload": "📁 上传录音",
@@ -245,18 +269,13 @@ const I18N = {
   "l_low_risk": "低风险",
   "l_caution": "需留意",
   "tiers": "风险等级",
-  "s_gambling_ad": "赌博广告",
   "s_fake_goods": "假货广告",
   "s_bank_sms": "银行短信",
   "s_phishing_email": "钓鱼邮件",
   "s_delivery_fee": "派送费用",
   "s_prize_call": "中奖电话",
   "s_legit": "正常信息",
-  "s_loan_spam": "贷款垃圾信息",
   "s_vape_ad": "电子烟广告",
-  "s_zh_bank": "中文银行短信",
-  "s_ms_prize": "马来语中奖短信",
-  "s_ta_bank": "泰米尔语银行短信",
   "c_urgency": "紧迫感",
   "c_threat": "威胁",
   "c_credentials": "敏感资料",
@@ -287,17 +306,15 @@ const I18N = {
   "c_romance": "感情诈骗手法",
   "c_family_impersonation": "冒充家人",
   "c_hostage_scam": "假绑架",
-  "s_hostage_call": "电话：绑架骗局",
   "s_gov_payout": "政府补贴骗局",
   "s_call_locked": "电话：账户被锁",
-  "s_call_police": "电话：冒充警察",
   "s_wrong_number": "打错号码",
-  "s_family_scam": "“妈，我换号码了”骗局",
   "c_unverified_business": "来源不明的商家",
   "s_casino_ad": "赌场推广",
-  "s_instalment_ad": "分期贷款广告",
   "s_moneylender_ad": "放贷广告",
-  "s_job_scam": "轻松赚钱邀请"
+  "s_job_scam": "轻松赚钱邀请",
+  "sender_hidden": "号码隐藏／未知",
+  "phone_only": "此处只能输入电话号码。如果没有号码，请勾选“号码隐藏／未知”。"
  },
  "ms": {
   "subtitle": "Tampal mesej, e-mel atau ID pemanggil untuk melihat apa yang mencurigakan. Prototaip: pengesanan berasaskan peraturan.",
@@ -313,6 +330,18 @@ const I18N = {
   "subject": "Subjek (e-mel)",
   "message": "Mesej / transkrip",
   "message_ph": "Tampal mesej di sini...",
+  "sender_ph": "+65 9123 4567, unknown, atau security@paypa1-alerts.com",
+  "sender_sms": "Nombor telefon penghantar",
+  "sender_ph_sms": "+65 9123 4567",
+  "sender_email": "Alamat e-mel penghantar",
+  "sender_ph_email": "security@paypa1-alerts.com",
+  "sender_call": "ID pemanggil (nombor telefon)",
+  "sender_ph_call": "+65 9123 4567",
+  "message_sms": "Mesej",
+  "message_email": "Mesej e-mel",
+  "message_call": "Transkrip panggilan",
+  "message_ph_email": "Tampal e-mel di sini...",
+  "message_ph_call": "Tampal transkrip, atau gunakan Dengar panggilan / Muat naik rakaman di bawah...",
   "listen": "🎙 Dengar panggilan",
   "stop": "⏹ Berhenti mendengar",
   "upload": "📁 Muat naik rakaman",
@@ -353,18 +382,13 @@ const I18N = {
   "l_low_risk": "RISIKO RENDAH",
   "l_caution": "BERHATI-HATI",
   "tiers": "Tahap risiko",
-  "s_gambling_ad": "Iklan judi",
   "s_fake_goods": "Iklan barang tiruan",
   "s_bank_sms": "SMS bank",
   "s_phishing_email": "E-mel pancingan data",
   "s_delivery_fee": "Yuran penghantaran",
   "s_prize_call": "Panggilan hadiah",
   "s_legit": "Mesej sah",
-  "s_loan_spam": "Spam pinjaman",
   "s_vape_ad": "Iklan vape",
-  "s_zh_bank": "SMS bank (Cina)",
-  "s_ms_prize": "SMS hadiah (Melayu)",
-  "s_ta_bank": "SMS bank (Tamil)",
   "c_urgency": "Desakan",
   "c_threat": "Ugutan",
   "c_credentials": "Maklumat log masuk",
@@ -395,17 +419,15 @@ const I18N = {
   "c_romance": "Corak penipuan cinta",
   "c_family_impersonation": "Menyamar ahli keluarga",
   "c_hostage_scam": "Penculikan palsu",
-  "s_hostage_call": "Panggilan: penipuan penculikan",
   "s_gov_payout": "Penipuan bayaran kerajaan",
   "s_call_locked": "Panggilan: akaun dikunci",
-  "s_call_police": "Panggilan: penipuan polis",
   "s_wrong_number": "Salah nombor",
-  "s_family_scam": "Penipuan 'Hai Mak'",
   "c_unverified_business": "Perniagaan tidak disahkan",
   "s_casino_ad": "Promosi kasino",
-  "s_instalment_ad": "Iklan pelan ansuran",
   "s_moneylender_ad": "Iklan pemberi pinjaman",
-  "s_job_scam": "Tawaran pendapatan mudah"
+  "s_job_scam": "Tawaran pendapatan mudah",
+  "sender_hidden": "Nombor disembunyikan / tidak diketahui",
+  "phone_only": "Hanya nombor telefon boleh dimasukkan di sini. Tandakan \"Nombor disembunyikan / tidak diketahui\" jika tiada nombor."
  },
  "ta": {
   "subtitle": "செய்தி, மின்னஞ்சல் அல்லது அழைப்பாளர் ஐடியை ஒட்டினால் எது சந்தேகத்திற்குரியது என்பதைக் காட்டும். முன்மாதிரி: விதி அடிப்படையிலான கண்டறிதல்.",
@@ -421,6 +443,18 @@ const I18N = {
   "subject": "பொருள் (மின்னஞ்சல்)",
   "message": "செய்தி / எழுத்துப்படி",
   "message_ph": "செய்தியை இங்கே ஒட்டவும்...",
+  "sender_ph": "+65 9123 4567, unknown, அல்லது security@paypa1-alerts.com",
+  "sender_sms": "அனுப்புநரின் தொலைபேசி எண்",
+  "sender_ph_sms": "+65 9123 4567",
+  "sender_email": "அனுப்புநரின் மின்னஞ்சல் முகவரி",
+  "sender_ph_email": "security@paypa1-alerts.com",
+  "sender_call": "அழைப்பாளர் ஐடி (தொலைபேசி எண்)",
+  "sender_ph_call": "+65 9123 4567",
+  "message_sms": "செய்தி",
+  "message_email": "மின்னஞ்சல் செய்தி",
+  "message_call": "அழைப்பு எழுத்துப்படி",
+  "message_ph_email": "மின்னஞ்சலை இங்கே ஒட்டவும்...",
+  "message_ph_call": "எழுத்துப்படியை ஒட்டவும், அல்லது கீழே உள்ள அழைப்பைக் கேள் / பதிவைப் பதிவேற்று பயன்படுத்தவும்...",
   "listen": "🎙 அழைப்பைக் கேள்",
   "stop": "⏹ கேட்பதை நிறுத்து",
   "upload": "📁 பதிவைப் பதிவேற்று",
@@ -461,18 +495,13 @@ const I18N = {
   "l_low_risk": "குறைந்த ஆபத்து",
   "l_caution": "எச்சரிக்கை",
   "tiers": "ஆபத்து நிலைகள்",
-  "s_gambling_ad": "சூதாட்ட விளம்பரம்",
   "s_fake_goods": "போலிப் பொருள் விளம்பரம்",
   "s_bank_sms": "வங்கி SMS",
   "s_phishing_email": "ஃபிஷிங் மின்னஞ்சல்",
   "s_delivery_fee": "டெலிவரி கட்டணம்",
   "s_prize_call": "பரிசு அழைப்பு",
   "s_legit": "சாதாரண செய்தி",
-  "s_loan_spam": "கடன் ஸ்பாம்",
   "s_vape_ad": "வேப் விளம்பரம்",
-  "s_zh_bank": "சீன வங்கி SMS",
-  "s_ms_prize": "மலாய் பரிசு SMS",
-  "s_ta_bank": "தமிழ் வங்கி SMS",
   "c_urgency": "அவசரம்",
   "c_threat": "மிரட்டல்",
   "c_credentials": "உள்நுழைவு விவரங்கள்",
@@ -503,17 +532,15 @@ const I18N = {
   "c_romance": "காதல் மோசடி முறை",
   "c_family_impersonation": "குடும்ப ஆள்மாறாட்டம்",
   "c_hostage_scam": "போலி கடத்தல்",
-  "s_hostage_call": "அழைப்பு: கடத்தல் மோசடி",
   "s_gov_payout": "அரசு உதவித்தொகை மோசடி",
   "s_call_locked": "அழைப்பு: கணக்கு முடக்கம்",
-  "s_call_police": "அழைப்பு: காவல்துறை மோசடி",
   "s_wrong_number": "தவறான எண்",
-  "s_family_scam": "'ஹாய் அம்மா' மோசடி",
   "c_unverified_business": "சரிபார்க்கப்படாத வணிகம்",
   "s_casino_ad": "கேசினோ விளம்பரம்",
-  "s_instalment_ad": "தவணைத் திட்ட விளம்பரம்",
   "s_moneylender_ad": "கடன் வழங்குநர் விளம்பரம்",
-  "s_job_scam": "எளிதான வருமான சலுகை"
+  "s_job_scam": "எளிதான வருமான சலுகை",
+  "sender_hidden": "எண் மறைக்கப்பட்டது / தெரியாதது",
+  "phone_only": "இங்கே தொலைபேசி எண்களை மட்டுமே உள்ளிட முடியும். எண் இல்லையென்றால் \"எண் மறைக்கப்பட்டது / தெரியாதது\" என்பதைத் தேர்வுசெய்யவும்."
  }
 };
 const SPEECH_LANG = {en:'en-SG', zh:'zh-CN', ms:'ms-MY', ta:'ta-SG'};
@@ -535,12 +562,13 @@ function applyStatic() {
   buildSampleButtons();
   if (statusKey) setStatusKey(statusKey.key, statusKey.vars); else $('status').textContent = t('tip');
   refreshGo();
+  applyChannel();   // channel-specific labels in the new language
 }
 function buildSampleButtons() {
   $('sampleButtons').innerHTML = SAMPLES.map(s => `<button type="button" data-id="${esc(s.id)}">${esc(t('s_' + s.id))}</button>`).join('');
   $('sampleButtons').querySelectorAll('button').forEach(b => b.onclick = () => {
     const s = SAMPLES.find(x => x.id === b.dataset.id);
-    $('channel').value = s.channel; $('sender').value = s.sender; $('subject').value = s.subject; setText(s.text);
+    setChannel(s.channel); setSender(s.sender); $('subject').value = s.subject; setText(s.text);
     analyze();   // the server never stores sample messages
   });
 }
@@ -588,7 +616,81 @@ function refreshGo() {
   $('go').title = empty ? t('need_text') : '';
 }
 function setText(v) { $('text').value = v; refreshGo(); }
-function currentBody() { return {channel:$('channel').value, sender:$('sender').value, subject:$('subject').value, text:$('text').value}; }
+// Fields per channel. sms: sender + message only. email: sender (email address), subject, message.
+// call: caller ID, then the transcript with the listen / upload controls. message ("Other"): everything.
+const CHANNEL_FIELDS = {
+  sms:     { subject: false, audio: false },
+  email:   { subject: true,  audio: true  },
+  call:    { subject: false, audio: true  },
+  message: { subject: true,  audio: true  },
+};
+function channelText(kind) {
+  const ch = $('channel').value;
+  return t(kind + '_' + ch) !== kind + '_' + ch ? t(kind + '_' + ch) : t(kind);
+}
+function applyChannel() {
+  const f = CHANNEL_FIELDS[$('channel').value] || CHANNEL_FIELDS.message;
+  $('subjectField').hidden = !f.subject;
+  $('audioFields').hidden = !f.audio;
+  $('senderLabel').textContent = channelText('sender');
+  $('sender').placeholder = channelText('sender_ph');
+  $('messageLabel').textContent = channelText('message');
+  $('text').placeholder = channelText('message_ph');
+  applySenderMode();
+}
+function setChannel(ch) { $('channel').value = ch; applyChannel(); }
+
+// SMS and phone calls: the sender field takes phone numbers only (digits, a leading +, spaces, - and brackets).
+// A hidden caller ID ("unknown", "private") is a checkbox instead of text, so it still counts as a red flag.
+const HIDDEN_WORDS = /^(unknown|private|blocked|anonymous|no caller id|withheld|unavailable|hidden)$/i;
+function phoneOnly() { return ['sms', 'call'].includes($('channel').value); }
+function cleanPhone(v) {
+  // keep digits, spaces, - and brackets, and one + before the first digit ("+65 ...", "(+65) ...")
+  let out = '', digit = false, plus = false;
+  for (const ch of v) {
+    if (/\d/.test(ch)) { digit = true; out += ch; }
+    else if (ch === '+') { if (!digit && !plus) { plus = true; out += ch; } }
+    else if (/[\-\s()]/.test(ch)) out += ch;
+  }
+  return out.replace(/\s{2,}/g, ' ').trimStart();
+}
+function senderValue() {
+  if (phoneOnly() && $('hiddenSender').checked) return 'unknown';
+  return $('sender').value.trim();
+}
+function setSender(v) {
+  const hidden = HIDDEN_WORDS.test((v || '').trim());
+  $('hiddenSender').checked = phoneOnly() && hidden;
+  $('sender').value = hidden && phoneOnly() ? '' : (v || '');
+  applySenderMode();
+}
+function applySenderMode() {
+  const phone = phoneOnly();
+  $('hiddenSenderField').hidden = !phone;
+  $('sender').type = phone ? 'tel' : 'text';
+  $('sender').inputMode = phone ? 'tel' : 'text';
+  if (phone) {
+    if (/[^\d+\-\s()]/.test($('sender').value)) $('sender').value = cleanPhone($('sender').value);   // e.g. an email address left from the Email channel
+    $('sender').disabled = $('hiddenSender').checked;
+  } else {
+    $('hiddenSender').checked = false; $('sender').disabled = false;
+  }
+  $('senderNote').hidden = true;
+}
+$('sender').addEventListener('input', () => {
+  if (!phoneOnly()) return;
+  const before = $('sender').value, after = cleanPhone(before);
+  if (after !== before) {
+    $('sender').value = after;
+    $('senderNote').textContent = t('phone_only'); $('senderNote').hidden = false;
+  } else $('senderNote').hidden = true;
+});
+$('hiddenSender').addEventListener('change', () => { if ($('hiddenSender').checked) $('sender').value = ''; applySenderMode(); });
+function currentBody() {
+  // a hidden subject (left over from an email) is not sent
+  const subject = $('subjectField').hidden ? '' : $('subject').value;
+  return {channel:$('channel').value, sender:senderValue(), subject, text:$('text').value};
+}
 async function postAnalyze(body, save, extra) {
   const r = await fetch('/api/analyze', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({...body, ...(extra||{}), lang:LANG, save})});
   if (!r.ok) throw new Error('Server error ' + r.status);
@@ -612,12 +714,12 @@ $('audio').onchange = async () => {
   busy = true; refreshGo();
   try {
     const fd = new FormData();
-    fd.append('file', f); fd.append('sender', $('sender').value); fd.append('channel', 'call'); fd.append('lang', LANG); fd.append('language', spokenLang());
+    fd.append('file', f); fd.append('sender', senderValue()); fd.append('channel', 'call'); fd.append('lang', LANG); fd.append('language', spokenLang());
     const r = await fetch('/api/analyze-audio', {method:'POST', body:fd});
     const d = await r.json();
     if (!r.ok) throw new Error(d.detail || ('Server error ' + r.status));
-    setText(d.transcript); $('channel').value = 'call';
-    lastReq = {channel:'call', sender:$('sender').value, subject:'', text:d.transcript};
+    setText(d.transcript); setChannel('call');
+    lastReq = {channel:'call', sender:senderValue(), subject:'', text:d.transcript};
     render(d, d.transcript);
     setStatusKey('transcribed', {name:f.name});
   } catch(e) { setStatusRaw(t('upload_failed') + ': ' + e.message); }
@@ -752,6 +854,7 @@ $('listen').onclick = async () => {
   startBrowserListening();
 };
 $('go').onclick = analyze;
+$('channel').addEventListener('change', applyChannel);
 $('text').addEventListener('input', refreshGo);
 
 // ---- start ----

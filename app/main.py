@@ -41,7 +41,7 @@ STATIC = Path(__file__).resolve().parent.parent / "static"
 
 # Privacy: don't print client IP addresses in the console.
 logging.getLogger("uvicorn.access").disabled = True
-log = logging.getLogger("scamshield.audio")
+log = logging.getLogger("sureornot.audio")
 
 
 @asynccontextmanager
@@ -50,7 +50,7 @@ async def lifespan(_app):
     yield
 
 
-app = FastAPI(title="Scam Shield", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="SureOrNot", version="0.2.0", lifespan=lifespan)
 
 
 class AnalyzeRequest(BaseModel):
