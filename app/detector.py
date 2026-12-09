@@ -22,9 +22,9 @@ def tier_for(score: int) -> str:
     return next(label for minimum, label in TIERS if score >= minimum)
 
 
-URL_RE = re.compile(r"""(?i)\b((?:https?://|www\.)[^\s<>"')]+|(?:[a-z0-9-]+\.)+(?:com|net|org|info|xyz|top|click|link|ly|co|io|ru|tk|ml|ga|cf|gq|support|zip|mov|my|sg|hk|cn|id|th|ph|tw|jp|kr|in|me|cc|tv|ws|to|app|site|online|shop|store|live|vip|bet|win|club|pw|biz|us|uk|au)(?:/[^\s<>"')]*)?)""")
+URL_RE = re.compile(r"""(?i)(\b(?:https?://|www\.)[^\s<>"')]+|(?<![\w.-])(?:[a-z0-9-]+\.)+(?:com|net|org|info|xyz|top|click|link|ly|co|io|ru|tk|ml|ga|cf|gq|support|zip|mov|my|sg|hk|cn|id|th|ph|tw|jp|kr|in|me|cc|tv|ws|to|app|site|online|shop|store|live|vip|bet|win|club|pw|biz|us|uk|au)(?:/[^\s<>"')]*)?)""")
 PHONE_RE = re.compile(r"(?<![\w@])(\+?\d[\d\-\s().]{6,}\d)(?![\w])")   # 8+ digits (Singapore numbers have 8)
-EMAIL_RE = re.compile(r"[\w.+-]+@([\w-]+(?:\.[\w-]+)+)")
+EMAIL_RE = re.compile(r"(?<![\w.+-])[\w.+-]+@([\w-]+(?:\.[\w-]+)+)")
 
 SHORTENERS = {"bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd", "buff.ly",
               "cutt.ly", "rb.gy", "shorturl.at", "tiny.cc", "rebrand.ly"}
@@ -199,8 +199,8 @@ ML_TEXT = {
     "impersonation": r"银行(客服|安全部门)|警方|警察|金融管理局|税务局|iras|移民局|客服中心|法院|pihak bank|polis|bank negara|pejabat cukai|khidmat pelanggan|mahkamah|imigresen|வங்கி (பாதுகாப்பு|அதிகாரி)|காவல்துறை|போலீஸ்|வரி அதிகாரி|வாடிக்கையாளர் சேவை",
     "secrecy": r"不要(告诉|告知)(任何人|别人)|请保密|切勿(透露|告诉)|jangan (beritahu|bagitahu) (sesiapa|orang lain)|rahsiakan|யாரிடமும் சொல்ல வேண்டாம்|ரகசியமாக",
     "delivery": r"包裹(被扣|滞留|无法派送)|快递(异常|派送失败)|关税|清关费|运费|补缴|bungkusan (anda )?(ditahan|tertangguh)|penghantaran gagal|yuran kastam|பார்சல் (நிறுத்த|தடுத்த)|சுங்க கட்டண|டெலிவரி தோல்வி",
-    "hostage_scam": r"赎金|撕票|不要报警|别报警|(你的|您的)(儿子|女儿|孩子|老公|老婆|父母|妈妈|爸爸)[^，。,.]{0,10}(在我们手上|在我们这里|被我们)|tebusan|(anak|suami|isteri|ibu|bapa)( anda)? (ada )?(dengan kami|di tangan kami|diculik)|jangan (lapor|hubungi) polis|மீட்புத்தொகை|போலீசிடம் சொல்லாதீர்கள்|காவல்துறையிடம் சொல்ல வேண்டாம்|(?s:(?=.*(?:钱|元|块|万|转账|汇款|付|给我们|bayar|wang|ringgit|duit|rm ?\d|\$ ?\d|பணம்|கொடுங்கள்|செலுத்த))(?:.*?)(?:绑架|绑票|人质|culik|penculik|tawanan|கடத்த|பணயக்கைதி))",
-    "too_good_ml": r"兼职|在家(工作|赚钱)|日赚|日入|月入(过)?万|轻松赚钱|稳赚|保本|高回报|投资(机会|理财)|刷单|返利|带单|无抵押|免审|秒批|当天放款|零手续费|无需(抵押|担保)|不(收|用)(任何)?费用|每(天|周|月)\d+%|\d+%(日|周|月)?收益|kerja dari rumah|kerja sambilan|pulangan terjamin|untung pasti|pendapatan pasif|peluang pelaburan|tanpa pengalaman|tanpa deposit|tanpa yuran|kelulusan (dalam masa|segera|terjamin)|bank tak lulus|\d{1,3}% (seminggu|sehari|sebulan|setiap (hari|minggu|bulan))|வீட்டிலிருந்து வேலை|பகுதி நேர வேலை|உத்தரவாத வருமானம்|முதலீட|வைப்புத்தொகை இல்லை|கட்டணம் இல்லை|உடனடி ஒப்புதல்",
+    "hostage_scam": r"赎金|撕票|不要报警|别报警|(你的|您的)(儿子|女儿|孩子|老公|老婆|父母|妈妈|爸爸)[^，。,.]{0,10}(在我们手上|在我们这里|被我们)|tebusan|(anak|suami|isteri|ibu|bapa)( anda)? (ada )?(dengan kami|di tangan kami|diculik)|jangan (lapor|hubungi) polis|மீட்புத்தொகை|போலீசிடம் சொல்லாதீர்கள்|காவல்துறையிடம் சொல்ல வேண்டாம்",
+    "too_good_ml": r"兼职|在家(工作|赚钱)|日赚|日入|月入(过)?万|轻松赚钱|稳赚|保本|高回报|投资(机会|理财)|刷单|返利|带单|无抵押|免审|秒批|当天放款|零手续费|无需(抵押|担保)|不(收|用)(任何)?费用|每(天|周|月)\d{1,4}%|(?<!\d)\d{1,4}%(日|周|月)?收益|kerja dari rumah|kerja sambilan|pulangan terjamin|untung pasti|pendapatan pasif|peluang pelaburan|tanpa pengalaman|tanpa deposit|tanpa yuran|kelulusan (dalam masa|segera|terjamin)|bank tak lulus|\d{1,3}% (seminggu|sehari|sebulan|setiap (hari|minggu|bulan))|வீட்டிலிருந்து வேலை|பகுதி நேர வேலை|உத்தரவாத வருமானம்|முதலீட|வைப்புத்தொகை இல்லை|கட்டணம் இல்லை|உடனடி ஒப்புதல்",
     "call_script": r"请(不要|勿)挂(断|电话)|(身份|个人信息)(已)?(被)?(盗用|泄露)|远程(协助|控制)|屏幕共享|anydesk|teamviewer|jangan putuskan panggilan|jangan letak telefon|kawalan jauh|anda disyaki|அழைப்பைத் துண்டிக்க வேண்டாம்|தொலைநிலை அணுகல்",
     "generic_greeting": r"(亲爱的|尊敬的)(用户|客户|会员)|pelanggan yang dihormati|pengguna yang dihormati|அன்புள்ள (வாடிக்கையாளர|பயனர)",
 }
@@ -482,6 +482,20 @@ HOSTAGE_CONTEXT_RE = re.compile(r"(?i)\b(pay|transfer|send|money|cash|dollars?|r
 MONEY_WORDS_RE = re.compile(r"(?i)\b(pay|transfer|send|deposit|wire|money|cash|dollars?|sgd|bitcoin|crypto|paynow|bank|account)\b|\$\s?\d")
 
 
+# Chinese / Malay / Tamil kidnapping words count only when money is mentioned too ("a kidnapping in the news" is not a scam).
+HOSTAGE_ML_WEAK_RE = re.compile(r"绑架|绑票|人质|culik|penculik|tawanan|கடத்த|பணயக்கைதி", re.I)
+HOSTAGE_ML_MONEY_RE = re.compile(r"钱|元|块|万|转账|汇款|付|给我们|bayar|wang|ringgit|duit|rm ?\d|\$ ?\d|பணம்|கொடுங்கள்|செலுத்த", re.I)
+
+
+def _ml_match(cat: str, text: str):
+    """Chinese / Malay / Tamil fallback for a text rule."""
+    m = re.search(ML_TEXT[cat], text, re.I)
+    if m or cat != "hostage_scam":
+        return m
+    weak = HOSTAGE_ML_WEAK_RE.search(text)
+    return weak if weak and HOSTAGE_ML_MONEY_RE.search(text) else None
+
+
 def _has_topic(text: str, topic: str) -> bool:
     return any(re.search(pat, text, re.I) for tp, _w, pat in TOPIC_RULES + ML_TOPIC_RULES if tp == topic)
 
@@ -681,7 +695,7 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
     # text patterns
     for cat, w, reason, pat in TEXT_RULES:
         m_en = re.search(pat, full, re.I)
-        m = m_en or (re.search(ML_TEXT[cat], full, re.I) if cat in ML_TEXT else None)
+        m = m_en or (_ml_match(cat, full) if cat in ML_TEXT else None)
         if m and reason.startswith("Promises guaranteed loan") and not _has_topic(full, "lending"):
             m = None                 # "no fee" / "no deposit" is normal wording outside loan ads
         if m and reason.startswith("Offers bonuses, rebates") and not _has_topic(full, "gambling"):
