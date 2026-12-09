@@ -21,13 +21,17 @@ import math
 import os
 from typing import Callable, Optional
 
-from .detector import _advice, Flag, analyze, label_for
+from .detector import ADVICE, Flag, _advice_ids, analyze, tier_for
 
 log = logging.getLogger(__name__)
 
 AI_BACKEND: Optional[Callable[..., dict]] = None
 
 MAX_SUMMARY = 500
+
+# Content classes the rules assign on top of the score tier. The AI only judges
+# risk, so these are kept when the AI score replaces the rules score.
+CONTENT_LABELS = {"spam", "harmful"}
 
 
 def _engine_setting() -> tuple[str, Optional[str]]:
@@ -65,13 +69,17 @@ def analyze_message(text: str = "", sender: str = "", subject: str = "", channel
         return _fallback(result, "ai_invalid_response")
 
     score = round(answer["score"])
-    label = label_for(score)
+    tier = tier_for(score)
+    label = result["label"] if result["label"] in CONTENT_LABELS else tier
+    advice_ids = _advice_ids(label, [Flag(**f) for f in result["flags"]], result["topics"])
     result.update(
         engine="ai",
         rules_score=result["score"],
         score=score,
+        tier=tier,
         label=label,
-        advice=_advice(label, [Flag(**f) for f in result["flags"]]),
+        advice_ids=advice_ids,
+        advice=[ADVICE[i] for i in advice_ids],
     )
     summary = answer.get("summary")
     if isinstance(summary, str) and summary.strip():

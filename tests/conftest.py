@@ -1,5 +1,14 @@
 """Shared fixtures."""
+import os
+import tempfile
+
 import pytest
+
+# Tests must not write to the real database or create a salt file in the repo.
+# Set these before app.db is imported (it reads them at import time).
+_TMP = tempfile.mkdtemp(prefix="scamshield-tests-")
+os.environ.setdefault("SCAMSHIELD_DB", "sqlite:///" + os.path.join(_TMP, "test.db").replace(os.sep, "/"))
+os.environ.setdefault("SCAMSHIELD_SALT", "test-salt")
 
 
 @pytest.fixture
@@ -8,7 +17,8 @@ def client():
     from fastapi.testclient import TestClient
 
     from app.main import app
-    return TestClient(app)
+    with TestClient(app) as test_client:   # runs startup, which creates the test database tables
+        yield test_client
 
 
 @pytest.fixture
@@ -17,17 +27,18 @@ def fake_transcript(monkeypatch):
 
     Call it with the text to return, or an exception to raise. It returns a list
     of (data, suffix) tuples, one per call, so tests can check what was passed.
+    Like the real function, the fake returns (text, language).
     """
     from app import main
 
     calls = []
 
     def set_result(result):
-        def fake(data, suffix):
+        def fake(data, suffix, language=None):
             calls.append((data, suffix))
             if isinstance(result, Exception):
                 raise result
-            return result
+            return result, language or "en"
         monkeypatch.setattr(main.transcribe, "transcribe_bytes", fake)
         return calls
     return set_result

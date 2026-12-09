@@ -62,7 +62,7 @@ def test_ai_score_replaces_rules_score_and_keeps_flags(fake_ai):
     r = run()
     rules = analyze(**SCAM)
     assert r["engine"] == "ai"
-    assert r["score"] == 92 and r["label"] == "likely_scam"
+    assert r["score"] == 92 and r["label"] == r["tier"] == "likely_scam"
     assert r["rules_score"] == rules["score"]
     assert r["flags"] == rules["flags"]
     assert r["urls"] == rules["urls"]
@@ -79,16 +79,31 @@ def test_ai_can_lower_a_rules_score(fake_ai):
     r = run()
     assert r["score"] == 5 and r["label"] == "low_risk"
     assert r["rules_score"] > 5
-    # advice follows the AI label: no "report it" tip for a low-risk verdict
-    assert not any("Report it" in a for a in r["advice"])
-    assert any("Report it" in a for a in analyze(**SCAM)["advice"])
+    assert r["tier"] == "low_risk"
+    # advice follows the AI label: no "report" tip for a low-risk verdict
+    assert "report" in analyze(**SCAM)["advice_ids"]
+    assert "report" not in r["advice_ids"]
+    assert r["advice"] == [engine.ADVICE[i] for i in r["advice_ids"]]
 
 
-@pytest.mark.parametrize("score, label", [(0, "low_risk"), (34, "low_risk"), (35, "suspicious"),
-                                          (64, "suspicious"), (65, "likely_scam"), (100, "likely_scam")])
-def test_label_follows_the_same_thresholds(fake_ai, score, label):
+@pytest.mark.parametrize("score, label", [(0, "low_risk"), (24, "low_risk"), (25, "caution"), (49, "caution"),
+                                          (50, "suspicious"), (74, "suspicious"), (75, "likely_scam"), (100, "likely_scam")])
+def test_label_follows_the_rules_tiers(fake_ai, score, label):
     fake_ai({"score": score})
-    assert run()["label"] == label
+    r = run()
+    assert r["label"] == r["tier"] == label
+
+
+@pytest.mark.parametrize("text, content_label", [
+    ("BIG SALE!!! LIMITED TIME OFFER, 50% OFF, SHOP NOW, FREE SHIPPING!!!", "spam"),
+    ("Selling vapes and pods, cheap, PM me to buy", "harmful"),
+])
+def test_rules_content_label_is_kept_over_ai_tier(fake_ai, text, content_label):
+    kw = dict(text=text, sender="", subject="", channel="message")
+    assert analyze(**kw)["label"] == content_label
+    fake_ai({"score": 80})
+    r = engine.analyze_message(**kw)
+    assert (r["label"], r["tier"], r["score"]) == (content_label, "likely_scam", 80)
 
 
 @pytest.mark.parametrize("extra", [{}, {"summary": ""}, {"summary": "   "}, {"summary": 7}, {"summary": None}])
