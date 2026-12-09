@@ -7,6 +7,7 @@
 <style>
   :root { --bg:#0f172a; --card:#1e293b; --text:#e2e8f0; --muted:#94a3b8; --green:#22c55e; --amber:#f59e0b; --red:#ef4444; --accent:#38bdf8; --purple:#d946ef; --orange:#f97316; }
   * { box-sizing:border-box; }
+  [hidden] { display:none !important; }   /* the hidden attribute must win over display:flex rules such as label.check */
   body { margin:0; font-family:system-ui,'Segoe UI','Noto Sans','Noto Sans SC','Microsoft YaHei','Nirmala UI','Noto Sans Tamil',sans-serif; background:var(--bg); color:var(--text); }
   main { max-width:1000px; margin:0 auto; padding:24px; }
   .top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
@@ -77,10 +78,10 @@
       <div id="audioFields">
       <label data-i18n="spoken_lang"></label>
       <select id="speechLang"><option value="auto" data-i18n="lang_auto"></option><option value="en">English</option><option value="zh">中文</option><option value="ms">Bahasa Melayu</option><option value="ta">தமிழ்</option></select>
-      <label class="check"><input type="checkbox" id="serverMode"> <span data-i18n="server_mode"></span></label>
+      <label class="check" id="serverModeField"><input type="checkbox" id="serverMode"> <span data-i18n="server_mode"></span></label>
       <div class="row">
         <button id="listen" type="button"></button>
-        <label class="btn" for="audio" data-i18n="upload"></label>
+        <label class="btn" id="uploadBtn" for="audio" data-i18n="upload"></label>
         <input id="audio" type="file" accept="audio/*,.opus,.ogg,.oga,.m4a,.aac,.amr,.3gp,.waptt,.wav,.mp3,.flac,.webm,.mp4" hidden>
       </div>
       <div id="status"></div>
@@ -891,6 +892,12 @@ $('text').addEventListener('input', refreshGo);
 // ---- start ----
 applyStatic();
 refreshGo();
+// Hosts without server-side speech-to-text (for example the free Render plan): hide recording upload and the
+// "transcribe on this server" option instead of showing an install instruction. Listening through the browser stays.
+getAudioInfo().then(info => {
+  if (info && info.available) return;
+  $('uploadBtn').hidden = true; $('serverModeField').hidden = true; $('serverMode').checked = false;
+});
 fetch('/api/samples').then(r => r.json()).then(list => { SAMPLES = list; buildSampleButtons(); }).catch(() => {});
 </script>
 </body>

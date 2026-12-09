@@ -312,3 +312,17 @@ def test_promo_sample_is_labelled_spam(client):
     sample = next(s for s in client.get("/api/samples").json() if s["id"] == "promo_spam")
     body = client.post("/api/analyze", json={k: sample[k] for k in ("text", "sender", "subject", "channel")}).json()
     assert body["label"] == "spam" and body["tier"] == "low_risk"
+
+
+def test_ui_hides_server_speech_controls_when_unavailable(client):
+    html = client.get("/").text
+    assert "[hidden] { display:none !important; }" in html   # hidden must beat label.check's display:flex
+    start = html.index("getAudioInfo().then(info => {")
+    assert "$('uploadBtn').hidden = true; $('serverModeField').hidden = true;" in html[start:start + 300]
+
+
+def test_render_blueprint_runs_the_app():
+    text = open("render.yaml", encoding="utf-8").read()
+    assert "plan: free" in text and "runtime: python" in text
+    assert "startCommand: uvicorn app.main:app" in text and "$PORT" in text
+    assert "healthCheckPath: /api/health" in text and "SUREORNOT_SALT" in text
