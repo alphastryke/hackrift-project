@@ -77,6 +77,31 @@ def test_each_text_rule_fires_once():
     assert [f["category"] for f in result["flags"]] == ["urgency"]
 
 
+@pytest.mark.parametrize("text", [
+    "Did you read that article about bitcoin prices?",
+    "比特币今天又涨了。",
+    "Harga bitcoin naik lagi minggu ini.",
+    "பிட்காயின் விலை உயர்ந்தது",
+])
+def test_one_payment_word_gives_at_most_one_payment_flag(text):
+    # the multilingual payment pattern must not fire for both English payment rules
+    assert [f["category"] for f in analyze(text)["flags"]].count("payment") <= 1
+
+
+@pytest.mark.parametrize("text, reason", [
+    ("支付500元解锁您的账户", "Demands payment to unlock"),
+    ("Bayar RM200 untuk membuka semula akaun anda", "Demands payment to unlock"),
+    ("请下载anydesk", "remote-access software"),
+    ("请不要挂断电话", "Typical scam-call phrasing"),
+])
+def test_multilingual_text_maps_to_the_matching_rule(text, reason):
+    reasons = [f["reason"] for f in analyze(text)["flags"]]
+    assert sum(reason in r for r in reasons) == 1, reasons
+    # and only that rule of its category fires
+    cat = next(f["category"] for f in analyze(text)["flags"] if reason in f["reason"])
+    assert [f["category"] for f in analyze(text)["flags"]].count(cat) == 1
+
+
 def test_subject_is_scanned():
     result = analyze("see attached", subject="Final notice")
     assert "urgency" in categories(result)

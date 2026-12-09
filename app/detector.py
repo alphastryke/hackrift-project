@@ -194,14 +194,18 @@ ML_TEXT = {
     "threat": r"账户(已)?被?(冻结|封|停用|暂停|锁定)|被冻结|逮捕|法律(行动|责任)|通缉|涉嫌洗钱|涉嫌诈骗|akaun( bank)?( anda)? (telah )?(digantung|dibekukan|ditutup|disekat|dikunci)|tindakan undang-undang|waran tangkap|ditangkap|கணக்கு (முடக்க|தடை)|கணக்கு\s*முட\S*ப்பட்டது|கைது|சட்ட நடவடிக்கை|வாரண்ட்",
     "credentials": r"密码|验证码|一次性密码|动态密码|银行卡号|卡号|安全码|身份证号|PIN码|kata laluan|kod otp|nombor kad|nombor pin|kod pengesahan|butiran bank|kod keselamatan|கடவுச்சொல்|பின் எண்|அட்டை எண்|சரிபார்ப்பு குறியீடு",
     "action": r"点击(链接|此链接|下方|以下)|请验证|立即验证|确认您的|更新您的(账户|资料|付款)|登录(验证|确认)|klik (pautan|link)|sila sahkan|sahkan (akaun|identiti)|kemas kini (akaun|maklumat)|log masuk untuk|இணைப்பை(க்)? கிளிக்|இங்கே கிளிக்|சரிபார்க்க|உறுதிப்படுத்த",
-    "payment": r"(支付|缴纳|交|付|转)[^，。,.]{0,12}(元|块|钱|费用|\d)[^，。,.]{0,8}(解锁|解冻|恢复|激活|解除)|(解锁|解冻|恢复|激活)[^，。,.]{0,10}(费|款|金)|bayar[^.,]{0,40}(buka|membuka) (semula |kunci )?(akaun|kad)|礼品卡|点卡|比特币|加密货币|虚拟货币|转账|汇款|西联|usdt|保证金|kad hadiah|bitcoin|kripto|pindahan wang|pemindahan wang|western union|wang pendahuluan|yuran (pendahuluan|pemprosesan)|பரிசு அட்டை|பிட்காயின்|பணப் ?பரிமாற்ற|பணம் அனுப்ப",
+    "payment": r"礼品卡|点卡|比特币|加密货币|虚拟货币|转账|汇款|西联|usdt|保证金|kad hadiah|bitcoin|kripto|pindahan wang|pemindahan wang|western union|wang pendahuluan|yuran (pendahuluan|pemprosesan)|பரிசு அட்டை|பிட்காயின்|பணப் ?பரிமாற்ற|பணம் அனுப்ப",
+    # demands to pay to unlock an account (used by the 0.65 "Demands payment to unlock" rule only)
+    "payment_unlock": r"(支付|缴纳|交|付|转)[^，。,.]{0,12}(元|块|钱|费用|\d)[^，。,.]{0,8}(解锁|解冻|恢复|激活|解除)|(解锁|解冻|恢复|激活)[^，。,.]{0,10}(费|款|金)|bayar[^.,]{0,40}(buka|membuka) (semula |kunci )?(akaun|kad)",
     "prize": r"恭喜(您)?中奖|中奖|获奖|幸运(用户|抽奖)|领取(奖品|奖金)|免费(领取|赠送)|tahniah|anda (telah )?menang|memenangi|hadiah wang tunai|tuntut hadiah|cabutan bertuah|loteri|வாழ்த்துகள்|பரிசு வென்|பரிசு விழுந்|லாட்டரி|இலவச பரிசு",
     "impersonation": r"银行(客服|安全部门)|警方|警察|金融管理局|税务局|iras|移民局|客服中心|法院|pihak bank|polis|bank negara|pejabat cukai|khidmat pelanggan|mahkamah|imigresen|வங்கி (பாதுகாப்பு|அதிகாரி)|காவல்துறை|போலீஸ்|வரி அதிகாரி|வாடிக்கையாளர் சேவை",
     "secrecy": r"不要(告诉|告知)(任何人|别人)|请保密|切勿(透露|告诉)|jangan (beritahu|bagitahu) (sesiapa|orang lain)|rahsiakan|யாரிடமும் சொல்ல வேண்டாம்|ரகசியமாக",
     "delivery": r"包裹(被扣|滞留|无法派送)|快递(异常|派送失败)|关税|清关费|运费|补缴|bungkusan (anda )?(ditahan|tertangguh)|penghantaran gagal|yuran kastam|பார்சல் (நிறுத்த|தடுத்த)|சுங்க கட்டண|டெலிவரி தோல்வி",
     "hostage_scam": r"赎金|撕票|不要报警|别报警|(你的|您的)(儿子|女儿|孩子|老公|老婆|父母|妈妈|爸爸)[^，。,.]{0,10}(在我们手上|在我们这里|被我们)|tebusan|(anak|suami|isteri|ibu|bapa)( anda)? (ada )?(dengan kami|di tangan kami|diculik)|jangan (lapor|hubungi) polis|மீட்புத்தொகை|போலீசிடம் சொல்லாதீர்கள்|காவல்துறையிடம் சொல்ல வேண்டாம்",
     "too_good_ml": r"兼职|在家(工作|赚钱)|日赚|日入|月入(过)?万|轻松赚钱|稳赚|保本|高回报|投资(机会|理财)|刷单|返利|带单|无抵押|免审|秒批|当天放款|零手续费|无需(抵押|担保)|不(收|用)(任何)?费用|每(天|周|月)\d{1,4}%|(?<!\d)\d{1,4}%(日|周|月)?收益|kerja dari rumah|kerja sambilan|pulangan terjamin|untung pasti|pendapatan pasif|peluang pelaburan|tanpa pengalaman|tanpa deposit|tanpa yuran|kelulusan (dalam masa|segera|terjamin)|bank tak lulus|\d{1,3}% (seminggu|sehari|sebulan|setiap (hari|minggu|bulan))|வீட்டிலிருந்து வேலை|பகுதி நேர வேலை|உத்தரவாத வருமானம்|முதலீட|வைப்புத்தொகை இல்லை|கட்டணம் இல்லை|உடனடி ஒப்புதல்",
-    "call_script": r"请(不要|勿)挂(断|电话)|(身份|个人信息)(已)?(被)?(盗用|泄露)|远程(协助|控制)|屏幕共享|anydesk|teamviewer|jangan putuskan panggilan|jangan letak telefon|kawalan jauh|anda disyaki|அழைப்பைத் துண்டிக்க வேண்டாம்|தொலைநிலை அணுகல்",
+    "call_script": r"请(不要|勿)挂(断|电话)|(身份|个人信息)(已)?(被)?(盗用|泄露)|jangan putuskan panggilan|jangan letak telefon|anda disyaki|அழைப்பைத் துண்டிக்க வேண்டாம்",
+    # remote-access software (used by the 0.5 "remote-access software" rule only)
+    "call_script_remote": r"远程(协助|控制)|屏幕共享|anydesk|teamviewer|kawalan jauh|தொலைநிலை அணுகல்",
     "generic_greeting": r"(亲爱的|尊敬的)(用户|客户|会员)|pelanggan yang dihormati|pengguna yang dihormati|அன்புள்ள (வாடிக்கையாளர|பயனர)",
 }
 
@@ -511,10 +515,26 @@ HOSTAGE_ML_WEAK_RE = re.compile(r"绑架|绑票|人质|culik|penculik|tawanan|�
 HOSTAGE_ML_MONEY_RE = re.compile(r"钱|元|块|万|转账|汇款|付|给我们|bayar|wang|ringgit|duit|rm ?\d|\$ ?\d|பணம்|கொடுங்கள்|செலுத்த", re.I)
 
 
-def _ml_match(cat: str, text: str):
+# Which ML_TEXT pattern each English rule falls back to. A category with several English
+# rules must not reuse one multilingual pattern for all of them, or a single word ("bitcoin")
+# is counted once per rule. Rules not listed use the pattern named after their category;
+# None means the rule has no multilingual fallback.
+ML_RULE_KEYS = {
+    "Demands payment to unlock, restore or release an account, card or service": "payment_unlock",
+    "Asks you to install remote-access software so someone can control your device": "call_script_remote",
+    "Mentions ransom, hostages or kidnapping": None,     # covered by the 0.7 hostage rule's fallback
+}
+
+
+def _ml_key(cat: str, reason: str) -> str | None:
+    key = ML_RULE_KEYS.get(reason, cat)
+    return key if key in ML_TEXT else None
+
+
+def _ml_match(key: str, text: str):
     """Chinese / Malay / Tamil fallback for a text rule."""
-    m = re.search(ML_TEXT[cat], text, re.I)
-    if m or cat != "hostage_scam":
+    m = re.search(ML_TEXT[key], text, re.I)
+    if m or key != "hostage_scam":
         return m
     weak = HOSTAGE_ML_WEAK_RE.search(text)
     return weak if weak and HOSTAGE_ML_MONEY_RE.search(text) else None
@@ -719,7 +739,8 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
     # text patterns
     for cat, w, reason, pat in TEXT_RULES:
         m_en = re.search(pat, full, re.I)
-        m = m_en or (_ml_match(cat, full) if cat in ML_TEXT else None)
+        ml_key = _ml_key(cat, reason)
+        m = m_en or (_ml_match(ml_key, full) if ml_key else None)
         if m and reason.startswith("Promises guaranteed loan") and not _has_topic(full, "lending"):
             m = None                 # "no fee" / "no deposit" is normal wording outside loan ads
         if m and reason.startswith("Offers bonuses, rebates") and not _has_topic(full, "gambling"):
