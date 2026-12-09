@@ -276,3 +276,15 @@ def test_samples_endpoint_lists_the_demo_buttons(client):
                    "moneylender_ad", "job_scam", "casino_ad", "gov_payout", "wrong_number", "call_locked"]
     labels = open("static/index.html", encoding="utf-8").read()
     assert all(f'"s_{i}"' in labels for i in ids)   # every button has a label
+
+
+def test_ui_fields_adapt_to_the_channel(client):
+    """SMS: sender and message only. Email: subject, email-address sender. Call: caller ID and transcript tools."""
+    import re
+    html = client.get("/").text
+    fields = dict(re.findall(r"^\s+(sms|email|call|message):\s+(\{[^}]*\})", html, re.M))
+    assert fields["sms"].replace(" ", "") == "{subject:false,audio:false}"
+    assert fields["email"].replace(" ", "") == "{subject:true,audio:true}"
+    assert fields["call"].replace(" ", "") == "{subject:false,audio:true}"
+    assert fields["message"].replace(" ", "") == "{subject:true,audio:true}"
+    assert '"sender_ph_email": "security@paypa1-alerts.com"' in html   # no phone-number hint for email
