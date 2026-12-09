@@ -20,6 +20,8 @@
   textarea { min-height:170px; resize:vertical; }
   button { cursor:pointer; border:0; border-radius:8px; padding:10px 16px; font:inherit; font-weight:600; }
   .primary { background:var(--accent); color:#04263a; margin-top:14px; width:100%; }
+  .actions { display:flex; gap:10px; margin-top:14px; } .actions .primary { margin-top:0; flex:1; }
+  .secondary { background:#334155; color:var(--text); }
   .samples button { background:#334155; color:var(--text); margin:4px 6px 0 0; font-weight:400; font-size:13px; padding:6px 10px; }
   .gauge { text-align:center; padding:10px 0; }
   .score { font-size:56px; font-weight:800; line-height:1; }
@@ -83,7 +85,10 @@
       </div>
       <div id="status"></div>
       </div>
-      <button class="primary" id="go" data-i18n="analyze"></button>
+      <div class="actions">
+        <button class="primary" id="go" data-i18n="analyze"></button>
+        <button class="secondary" id="clear" type="button" data-i18n="clear"></button>
+      </div>
     </section>
     <section class="card" id="result"><div class="empty" data-i18n="placeholder"></div></section>
   </div>
@@ -201,7 +206,9 @@ const I18N = {
   "s_moneylender_ad": "Moneylender ad",
   "s_job_scam": "Easy-income offer",
   "sender_hidden": "Number hidden / unknown",
-  "phone_only": "Only phone numbers can be entered here. Tick \"Number hidden / unknown\" if there is no number."
+  "phone_only": "Only phone numbers can be entered here. Tick \"Number hidden / unknown\" if there is no number.",
+  "clear": "Clear",
+  "clear_title": "Clear the message, sender and subject"
  },
  "zh": {
   "subtitle": "粘贴短信、电子邮件或来电号码，查看哪些地方可疑。原型版本：基于规则的检测。",
@@ -314,7 +321,9 @@ const I18N = {
   "s_moneylender_ad": "放贷广告",
   "s_job_scam": "轻松赚钱邀请",
   "sender_hidden": "号码隐藏／未知",
-  "phone_only": "此处只能输入电话号码。如果没有号码，请勾选“号码隐藏／未知”。"
+  "phone_only": "此处只能输入电话号码。如果没有号码，请勾选“号码隐藏／未知”。",
+  "clear": "清除",
+  "clear_title": "清除信息、发送者和主题"
  },
  "ms": {
   "subtitle": "Tampal mesej, e-mel atau ID pemanggil untuk melihat apa yang mencurigakan. Prototaip: pengesanan berasaskan peraturan.",
@@ -427,7 +436,9 @@ const I18N = {
   "s_moneylender_ad": "Iklan pemberi pinjaman",
   "s_job_scam": "Tawaran pendapatan mudah",
   "sender_hidden": "Nombor disembunyikan / tidak diketahui",
-  "phone_only": "Hanya nombor telefon boleh dimasukkan di sini. Tandakan \"Nombor disembunyikan / tidak diketahui\" jika tiada nombor."
+  "phone_only": "Hanya nombor telefon boleh dimasukkan di sini. Tandakan \"Nombor disembunyikan / tidak diketahui\" jika tiada nombor.",
+  "clear": "Kosongkan",
+  "clear_title": "Kosongkan mesej, penghantar dan subjek"
  },
  "ta": {
   "subtitle": "செய்தி, மின்னஞ்சல் அல்லது அழைப்பாளர் ஐடியை ஒட்டினால் எது சந்தேகத்திற்குரியது என்பதைக் காட்டும். முன்மாதிரி: விதி அடிப்படையிலான கண்டறிதல்.",
@@ -540,7 +551,9 @@ const I18N = {
   "s_moneylender_ad": "கடன் வழங்குநர் விளம்பரம்",
   "s_job_scam": "எளிதான வருமான சலுகை",
   "sender_hidden": "எண் மறைக்கப்பட்டது / தெரியாதது",
-  "phone_only": "இங்கே தொலைபேசி எண்களை மட்டுமே உள்ளிட முடியும். எண் இல்லையென்றால் \"எண் மறைக்கப்பட்டது / தெரியாதது\" என்பதைத் தேர்வுசெய்யவும்."
+  "phone_only": "இங்கே தொலைபேசி எண்களை மட்டுமே உள்ளிட முடியும். எண் இல்லையென்றால் \"எண் மறைக்கப்பட்டது / தெரியாதது\" என்பதைத் தேர்வுசெய்யவும்.",
+  "clear": "அழி",
+  "clear_title": "செய்தி, அனுப்புநர், பொருள் ஆகியவற்றை அழி"
  }
 };
 const SPEECH_LANG = {en:'en-SG', zh:'zh-CN', ms:'ms-MY', ta:'ta-SG'};
@@ -563,6 +576,7 @@ function applyStatic() {
   if (statusKey) setStatusKey(statusKey.key, statusKey.vars); else $('status').textContent = t('tip');
   refreshGo();
   applyChannel();   // channel-specific labels in the new language
+  $('clear').title = t('clear_title');
 }
 function buildSampleButtons() {
   $('sampleButtons').innerHTML = SAMPLES.map(s => `<button type="button" data-id="${esc(s.id)}">${esc(t('s_' + s.id))}</button>`).join('');
@@ -854,6 +868,19 @@ $('listen').onclick = async () => {
   startBrowserListening();
 };
 $('go').onclick = analyze;
+
+// Clear: empty the message, sender and subject and remove the old result. Channel and languages stay.
+// While listening, the transcript simply starts again from empty.
+function clearAll() {
+  $('text').value = ''; $('subject').value = ''; $('sender').value = '';
+  $('hiddenSender').checked = false; applySenderMode();
+  finalText = '';
+  lastReq = null; renderSeq++; epoch++;   // an analysis still on its way must not bring the old result back
+  $('result').innerHTML = `<div class="empty" data-i18n="placeholder">${esc(t('placeholder'))}</div>`;
+  if (!listening && !statusKey) $('status').textContent = t('tip');
+  refreshGo(); $('text').focus();
+}
+$('clear').onclick = clearAll;
 $('channel').addEventListener('change', applyChannel);
 $('text').addEventListener('input', refreshGo);
 
