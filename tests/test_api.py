@@ -298,3 +298,11 @@ def test_ui_phone_fields_accept_numbers_only(client):
     assert "return 'unknown';" in html
     flags = analyze("Your account will be suspended", "unknown", channel="call")["flags"]
     assert "caller_id" in {f["category"] for f in flags}
+
+
+def test_ui_has_clear_button(client):
+    html = client.get("/").text
+    assert 'id="clear"' in html and "$('clear').onclick = clearAll;" in html
+    body = html[html.index("function clearAll()"):html.index("$('clear').onclick")]
+    for field in ("text", "subject", "sender"):
+        assert f"$('{field}').value = ''" in body
