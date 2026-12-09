@@ -11,10 +11,10 @@ import re
 from dataclasses import dataclass, asdict
 from urllib.parse import urlparse
 
-DETECTOR_VERSION = "rules-2.0"
+DETECTOR_VERSION = "rules-2.1"
 
 URL_RE = re.compile(r"""(?i)\b((?:https?://|www\.)[^\s<>"')]+|(?:[a-z0-9-]+\.)+(?:com|net|org|info|xyz|top|click|link|ly|co|io|ru|tk|ml|ga|cf|gq|support|zip|mov)(?:/[^\s<>"')]*)?)""")
-PHONE_RE = re.compile(r"(?<![\w@])(\+?\d[\d\-\s().]{7,}\d)(?![\w])")
+PHONE_RE = re.compile(r"(?<![\w@])(\+?\d[\d\-\s().]{6,}\d)(?![\w])")   # 8+ digits (Singapore numbers have 8)
 EMAIL_RE = re.compile(r"[\w.+-]+@([\w-]+(?:\.[\w-]+)+)")
 
 SHORTENERS = {"bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd", "buff.ly",
@@ -87,7 +87,7 @@ TOPIC_RULES = [
     ("gambling", 0.2,
      r"\b(casino|sportsbook|betting (tips?|sites?|odds)|online bet(s|ting)?|place (a|your) bets?|gambl(e|ing|er)s?|slot machines?|poker|roulette|blackjack|bookmaker|wager(s|ing)?|parlays?|fixed matches|sure (bets?|wins?)|bet365|1xbet)\b"),
     ("lending", 0.2,
-     r"\b(payday loans?|instant loans?|quick loans?|easy loans?|bad credit loans?|loan sharks?|no credit check|guaranteed (loan )?approval|pre-?approved (loan|credit)|cash advance|money ?lenders?|advance fee|processing fee (for|to) (your )?loan|loan (without|no) (collateral|documents?)|need (quick |fast |extra |urgent )?cash|loans? up to \$?\d[\d,]*|(business|personal|fast|instant|quick|easy|cash|urgent) loans?)\b"),
+     r"\b(payday loans?|instant loans?|quick loans?|easy loans?|bad credit loans?|loan sharks?|no credit check|guaranteed (loan )?approval|pre-?approved (loan|credit)|cash advance|money ?lenders?|advance fee|processing fee (for|to) (your )?loan|loan (without|no) (collateral|documents?)|need (quick |fast |extra |urgent )?cash|(fast|quick|instant|easy|urgent) cash|cash (service|loans?|advance)|loans? (service|offer)|\\d[\\d,]*\\s*[x×]\\s*\\d{1,3}\\s*(mths?|mos?|months?)|loans? up to \$?\d[\d,]*|(business|personal|fast|instant|quick|easy|cash|urgent) loans?)\b"),
     ("illegal", 0.25,   # illegal goods: a mention is low, selling language raises it
      r"\b(cocaine|heroin|meth(amphetamine)?|fentanyl|mdma|ecstasy pills?|cannabis|marijuana|weed|thc|delta-?8|buy (drugs|cocaine|heroin)|counterfeit|fake (ids?|passports?|documents?|licen[sc]es?|currency|money|diplomas?)|unlicensed (firearms?|guns?)|buy (a )?(gun|firearm|weapon)s?|ghost guns?)\b"),
     ("illegal", 0.5,    # crime services are serious on their own
@@ -132,12 +132,16 @@ PROMO_RULES = [
     r"\b(low (interest )?rates?|lowest (price|rates?)|cheapest|affordable)\b",
     r"\b(apply|order|buy|shop|call|book|subscribe|sign up|register|enrol+) (now|today)\b",
     r"\bfast\s*(\||&|and|,)?\s*easy\b",
+    r"\b\d[\d,]*\s*[x×]\s*\d{1,3}\s*(mths?|mos?|months?)\b",        # repayment table: "3k 268 x12mth"
+    r"\b(fast|quick|instant|easy) cash\b",
     r"\b(reply|text) stop\b|\bunsubscribe\b|\bopt[- ]out\b",
     r"\b(terms (and|&) conditions|t&cs?) apply\b",
     r"\bwhile (stocks?|supplies) last\b",
 ]
 SALE_INTENT = (r"\b(looking for|contact (us|me)|whatsapp|telegram|wechat|dm (us|me)|pm me|deliver(y|s|ed)?|"
                r"shipping|bulk|wholesale|for sale|buy|selling|in stock|available|cash on delivery|cod|discreet|order)\b")
+CHAT_PUSH_RE = re.compile(r"\b(whats ?app|wasap|wassap|watsap|telegram|wechat|line|signal)\b\s*[>:\-]|\b(add|contact|msg|message|chat|text|ping|dm)\s+(me|us)\s+(on|via|at)\s+(whats ?app|wasap|telegram|wechat)\b", re.I)
+WHATSAPP_LOOKALIKE = re.compile(r"(^|[.-])(wasap+|wassap+|whatsap|watsap+|wasapp)([.-]|$)")
 # a letter-digit-letter mix inside a word, such as L0CAL or fr33
 OBFUSCATED_RE = re.compile(r"\b[A-Za-z]+[01345][A-Za-z]{2,}\b")
 
@@ -241,6 +245,8 @@ def analyze_url(raw: str) -> list[Flag]:
         flags.append(Flag("link", 0.5, "Punycode domain (possible lookalike characters)", raw))
     if "@" in (p.netloc or ""):
         flags.append(Flag("link", 0.5, "URL contains '@' to disguise the real host", raw))
+    if WHATSAPP_LOOKALIKE.search(host) and reg not in {"whatsapp.com", "whatsapp.net", "wa.me"}:
+        flags.append(Flag("link", 0.25, "Link opens a WhatsApp chat through a third-party site, not an official WhatsApp address", raw))
     if tld in RISKY_TLDS:
         flags.append(Flag("link", 0.3, f"Uses a high-abuse top-level domain (.{tld})", raw))
     if host.count(".") >= 4:
@@ -360,6 +366,11 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
             flags.extend(analyze_email_sender(sender, brands))
         else:
             flags.extend(analyze_phone(sender))
+
+    # ad that pushes you into a private chat app
+    m = CHAT_PUSH_RE.search(full)
+    if m:
+        flags.append(Flag("chat_push", 0.1, "Pushes you to continue in a private chat app", m.group(0)))
 
     # obfuscated spelling (digits swapped for letters), ignoring links and emails
     plain = URL_RE.sub(" ", no_emails)
