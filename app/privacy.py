@@ -28,11 +28,23 @@ _SIGNOFF = re.compile(r"(?im)^(regards|best|thanks|thank you|sincerely|cheers),?
 
 HIDDEN_SENDERS = {"", "unknown", "private", "blocked", "anonymous", "no caller id", "withheld", "unavailable"}
 
-_SALT_FILE = Path(__file__).resolve().parent.parent / ".scamshield_salt"
+_ROOT = Path(__file__).resolve().parent.parent
+
+
+def salt_file(root: Path = _ROOT) -> Path:
+    """.sureornot_salt, or a .scamshield_salt made before the app was renamed.
+
+    Keeping the old salt means senders seen before the rename still produce the same hash.
+    """
+    new, old = root / ".sureornot_salt", root / ".scamshield_salt"
+    return old if old.exists() and not new.exists() else new
+
+
+_SALT_FILE = salt_file()
 
 
 def _salt() -> bytes:
-    env = os.getenv("SCAMSHIELD_SALT")
+    env = os.getenv("SUREORNOT_SALT") or os.getenv("SCAMSHIELD_SALT")   # old name still accepted
     if env:
         return env.encode()
     if not _SALT_FILE.exists():
