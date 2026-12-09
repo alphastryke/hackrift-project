@@ -1,6 +1,6 @@
 # Scam Shield (hackathon prototype)
 
-Paste an SMS, chat message, email or call transcript, plus the sender (phone number, caller ID or email address). The app returns a 0-100 risk score, a label (`low_risk`, `suspicious`, `likely_scam`), the red flags it found, and advice.
+Paste an SMS, chat message, email or call transcript, plus the sender (phone number, caller ID or email address). The app returns a 0-100 risk score, a label (`low_risk`, `suspicious`, `likely_scam`, or `spam` for promotional messages that don't look like scams), the red flags it found, and advice.
 
 ## Run
 
@@ -56,6 +56,7 @@ Privacy measures (`app/privacy.py`):
 | Links | raw IPs, URL shorteners, punycode, `@` tricks, high-abuse TLDs, brand lookalikes (`paypa1.com`, `chase-secure-login.xyz`) |
 | Caller ID / phone | hidden or unknown, short codes, "one-ring" callback prefixes, fake-looking numbers |
 | Risky topics (content warnings) | gambling/betting, loans and lending, illegal activity, adult content and sextortion, age-restricted products (vaping, tobacco, alcohol, cannabis), self-harm |
+| Promotion and obfuscation | marketing wording ("special offer", "low rates", "apply now"); two or more hits without strong scam signals gives the `spam` label. Digits swapped for letters ("L0CAL") are flagged separately |
 | Email sender | brand named in display name or body but sent from a free or unrelated domain, lookalike sender domains |
 
 Risky topics are shown as content warnings and also raise the score (illegal activity and sextortion the most, vaping and alcohol only slightly). Self-harm shows a support message with crisis lines, never raises the score, and its text is not stored. A mention is not proof of a scam, so a message such as "going to the casino tonight" will be flagged as suspicious; weights are in `TOPIC_RULES`.
