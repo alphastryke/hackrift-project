@@ -44,7 +44,7 @@ Scam Shield is a hackathon prototype, tuned for Singapore. You paste an SMS, cha
    - A brand at the start of an unrelated domain is still flagged (`apple-farm.com`, `chasebank.com`); see "Open decisions".
    - "Send the code" counts as a credential request even when it means source code, because the original `credentials` rule matches "(send|share|…) the code".
 2. **Misses.** Each text rule counts only its first match, which under-scores prize scams (`prize_undercounted`). ("Account is locked" is now detected.) Some scams scored higher only because a multilingual payment pattern used to count twice; with that fixed, "Deposit cash at the bitcoin ATM to protect your savings" scores 50 (`suspicious`), not 82, and "Pay $50 to unlock your account" scores 65 in English and Chinese alike.
-3. **Test coverage gap.** About 80% of `app/`. Largest gaps: `check_audio.py`, `install_audio.py`, `purge_samples.py` (untested), `i18n.py` (about 40%), and newer branches in `detector.py`, `db.py`, `privacy.py`, `transcribe.py` and `main.py`. Close it in its own PR.
+3. **Test coverage gap.** About 80% of `app/`. Largest gaps: `check_audio.py`, `install_audio.py`, `purge_samples.py` (untested), `i18n.py` (about 60%), and newer branches in `detector.py`, `db.py`, `privacy.py`, `transcribe.py` and `main.py`. Close it in its own PR.
 
 ## Detection rules for single words and brands
 
