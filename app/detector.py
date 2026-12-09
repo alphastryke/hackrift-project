@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass, asdict
 from urllib.parse import urlparse
 
-DETECTOR_VERSION = "rules-1.5"
+DETECTOR_VERSION = "rules-2.0"
 
 URL_RE = re.compile(r"""(?i)\b((?:https?://|www\.)[^\s<>"')]+|(?:[a-z0-9-]+\.)+(?:com|net|org|info|xyz|top|click|link|ly|co|io|ru|tk|ml|ga|cf|gq|support|zip|mov)(?:/[^\s<>"')]*)?)""")
 PHONE_RE = re.compile(r"(?<![\w@])(\+?\d[\d\-\s().]{7,}\d)(?![\w])")
@@ -118,7 +118,7 @@ TOPIC_INFO = {
     "substances": ("Age-restricted products",
                    "Mentions tobacco, alcohol or nicotine. These are age-restricted, and unsolicited sales offers for them are often scams."),
     "self_harm": ("Self-harm / distress",
-                  "This message mentions self-harm or suicide. If you or someone you know is struggling, you are not alone. In the US call or text 988, in the UK call Samaritans on 116 123, or contact your local emergency number or crisis line."),
+                  "This message mentions self-harm or suicide. You are not alone. In Singapore, you can call the Samaritans of Singapore (SOS) any time on 1767, or WhatsApp 9151 1767. In an emergency, call 999 or go to the nearest hospital emergency department."),
 }
 
 
@@ -140,6 +140,50 @@ SALE_INTENT = (r"\b(looking for|contact (us|me)|whatsapp|telegram|wechat|dm (us|
                r"shipping|bulk|wholesale|for sale|buy|selling|in stock|available|cash on delivery|cod|discreet|order)\b")
 # a letter-digit-letter mix inside a word, such as L0CAL or fr33
 OBFUSCATED_RE = re.compile(r"\b[A-Za-z]+[01345][A-Za-z]{2,}\b")
+
+
+# ---------------------------------------------------------------------------
+# Multilingual patterns (Chinese, Malay, Tamil) for Singapore users.
+# \b word boundaries don't work for Chinese/Tamil text, so these have none.
+# Tamil is agglutinative, so Tamil terms are stems. Coverage is basic: have native
+# speakers review and extend these lists.
+# ---------------------------------------------------------------------------
+ML_TEXT = {
+    "urgency": r"紧急|立即|马上|尽快|限时|最后通知|小时内|segera|serta-merta|amaran terakhir|dalam masa \d+ jam|tamat tempoh|உடனடியாக|உடனே|அவசரம்|கடைசி எச்சரிக்கை",
+    "threat": r"账户(已)?被?(冻结|封|停用|暂停|锁定)|被冻结|逮捕|法律(行动|责任)|通缉|涉嫌洗钱|涉嫌诈骗|akaun (anda )?(telah )?(digantung|dibekukan|ditutup|disekat)|tindakan undang-undang|waran tangkap|ditangkap|கணக்கு (முடக்க|தடை)|கைது|சட்ட நடவடிக்கை|வாரண்ட்",
+    "credentials": r"密码|验证码|一次性密码|动态密码|银行卡号|卡号|安全码|身份证号|PIN码|kata laluan|kod otp|nombor kad|nombor pin|kod pengesahan|butiran bank|kod keselamatan|கடவுச்சொல்|பின் எண்|அட்டை எண்|சரிபார்ப்பு குறியீடு",
+    "action": r"点击(链接|此链接|下方|以下)|请验证|立即验证|确认您的|更新您的(账户|资料|付款)|登录(验证|确认)|klik (pautan|link)|sila sahkan|sahkan (akaun|identiti)|kemas kini (akaun|maklumat)|log masuk untuk|இணைப்பை(க்)? கிளிக்|இங்கே கிளிக்|சரிபார்க்க|உறுதிப்படுத்த",
+    "payment": r"礼品卡|点卡|比特币|加密货币|虚拟货币|转账|汇款|西联|usdt|保证金|kad hadiah|bitcoin|kripto|pindahan wang|pemindahan wang|western union|wang pendahuluan|yuran (pendahuluan|pemprosesan)|பரிசு அட்டை|பிட்காயின்|பணப் ?பரிமாற்ற|பணம் அனுப்ப",
+    "prize": r"恭喜(您)?中奖|中奖|获奖|幸运(用户|抽奖)|领取(奖品|奖金)|免费(领取|赠送)|tahniah|anda (telah )?menang|memenangi|hadiah wang tunai|tuntut hadiah|cabutan bertuah|loteri|வாழ்த்துகள்|பரிசு வென்|பரிசு விழுந்|லாட்டரி|இலவச பரிசு",
+    "impersonation": r"银行(客服|安全部门)|警方|警察|金融管理局|税务局|iras|移民局|客服中心|法院|pihak bank|polis|bank negara|pejabat cukai|khidmat pelanggan|mahkamah|imigresen|வங்கி (பாதுகாப்பு|அதிகாரி)|காவல்துறை|போலீஸ்|வரி அதிகாரி|வாடிக்கையாளர் சேவை",
+    "secrecy": r"不要(告诉|告知)(任何人|别人)|请保密|切勿(透露|告诉)|jangan (beritahu|bagitahu) (sesiapa|orang lain)|rahsiakan|யாரிடமும் சொல்ல வேண்டாம்|ரகசியமாக",
+    "delivery": r"包裹(被扣|滞留|无法派送)|快递(异常|派送失败)|关税|清关费|运费|补缴|bungkusan (anda )?(ditahan|tertangguh)|penghantaran gagal|yuran kastam|பார்சல் (நிறுத்த|தடுத்த)|சுங்க கட்டண|டெலிவரி தோல்வி",
+    "romance_job": r"兼职|在家(工作|赚钱)|日赚|日入|稳赚|保本|高回报|投资(机会|理财)|刷单|返利|带单|kerja dari rumah|kerja sambilan|pulangan terjamin|peluang pelaburan|tanpa pengalaman|வீட்டிலிருந்து வேலை|பகுதி நேர வேலை|உத்தரவாத வருமானம்|முதலீட",
+    "call_script": r"请(不要|勿)挂(断|电话)|(身份|个人信息)(已)?(被)?(盗用|泄露)|远程(协助|控制)|屏幕共享|anydesk|teamviewer|jangan putuskan panggilan|jangan letak telefon|kawalan jauh|anda disyaki|அழைப்பைத் துண்டிக்க வேண்டாம்|தொலைநிலை அணுகல்",
+    "generic_greeting": r"(亲爱的|尊敬的)(用户|客户|会员)|pelanggan yang dihormati|pengguna yang dihormati|அன்புள்ள (வாடிக்கையாளர|பயனர)",
+}
+
+ML_TOPIC_RULES = [
+    ("gambling", 0.2, r"赌博|赌场|博彩|投注|下注|赌球|百家乐|老虎机|外围|judi|kasino|pertaruhan|bertaruh|taruhan|togel|சூதாட்ட|சூது|கேசினோ|பந்தயம்"),
+    ("lending", 0.2, r"高利贷|急用钱|无抵押|免审|秒批|快速(贷款|放款)|(个人|商业|私人|小额)贷款|额度高达|低息贷款|pinjaman (segera|mudah|peribadi|perniagaan|tanpa)|ah ?long|lintah darat|tanpa semakan kredit|kelulusan (segera|terjamin)|wang segera|உடனடி கடன்|தனிநபர் கடன்|வணிக கடன்|எளிதான கடன்|குறைந்த வட்டி"),
+    ("illegal", 0.25, r"毒品|大麻|冰毒|可卡因|海洛因|摇头丸|k粉|假(证件|护照|身份证|钞)|枪支|dadah|ganja|syabu|kokain|pil kuda|ekstasi|pasport palsu|senjata api|போதைப்பொருள்|கஞ்சா|ஹெராயின்|கொகைன்|போலி கடவுச்சீட்டு"),
+    ("illegal", 0.5, r"洗钱|盗刷|被盗(信用)?卡|暗网|黑客服务|(租|出租|租借|买卖|出售)(银行)?账户|借出银行账户|pengubahan wang haram|kad kredit curi|akaun mule|sewa akaun bank|jual akaun bank|பணமோசடி|திருடப்பட்ட அட்டை"),
+    ("vapes", 0.25, r"电子烟|烟弹|烟油|rokok elektronik|e-rokok|cecair vape|மின் சிகரெட்|வேப்"),
+    ("adult", 0.25, r"色情|成人(内容|网站|视频)|裸照|裸聊|约炮|援交|情色|lucah|porno|bogel|pelacur|ஆபாச|நிர்வாண"),
+    ("adult", 0.6, r"我(有|掌握)你的(裸照|视频|私密照片)|否则(公开|发给)|saya ada (gambar|video) (bogel|lucah) anda|jika tidak (saya )?(sebar|hantar)"),
+    ("substances", 0.1, r"烟草|香烟|酒精|啤酒|威士忌|烈酒|rokok|alkohol|arak|tembakau|சிகரெட்|மது"),
+    ("self_harm", 0.0, r"自杀|想死|不想活|自残|结束(自己的)?生命|轻生|bunuh diri|tak mahu hidup|mencederakan diri|mahu mati|தற்கொலை|சாக வேண்டும்|வாழ விரும்பவில்லை"),
+]
+
+PROMO_ML = [
+    r"优惠|折扣|特价|促销|限时(优惠|特价|折扣)|免费(送货|试用|报价|咨询|送)|立即(申请|购买|订购|咨询)|低利率|低息|包邮",
+    r"tawaran (istimewa|terhad)|diskaun|promosi|percuma|mohon sekarang|beli sekarang|kadar rendah|jualan murah|hubungi kami sekarang",
+    r"சிறப்பு சலுகை|சலுகை|தள்ளுபடி|இலவச டெலிவரி|இப்போதே (விண்ணப்பிக்க|வாங்க)|குறைந்த வட்டி",
+]
+SALE_INTENT_ML = (r"联系(我们|我)|微信|电报|出售|批发|订购|购买|现货|送货|代购|"
+                  r"hubungi (kami|saya)|jual|borong|beli|tempah|stok|penghantaran|tersedia|"
+                  r"தொடர்பு கொள்ள|விற்பனை|வாங்க|ஆர்டர்|டெலிவரி|கிடைக்கும்")
+CALLBACK_WORDS_ML = r"致电|拨打|打电话|联系|hubungi|telefon|தொடர்பு|அழை"
 
 
 @dataclass
@@ -272,13 +316,17 @@ def combine(weights: list[float]) -> float:
     return 1 - p
 
 
+def _sale_match(full: str):
+    return re.search(SALE_INTENT, full, re.I) or re.search(SALE_INTENT_ML, full, re.I)
+
+
 def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = "message") -> dict:
     full = f"{subject}\n{text}".strip()
     flags: list[Flag] = []
 
     # text patterns
     for cat, w, reason, pat in TEXT_RULES:
-        m = re.search(pat, full, re.I)
+        m = re.search(pat, full, re.I) or (re.search(ML_TEXT[cat], full, re.I) if cat in ML_TEXT else None)
         if m:
             flags.append(Flag(cat, w, reason, m.group(0)))
 
@@ -300,7 +348,7 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
 
     # phone numbers in body ("call us at ...")
     body_phones = [m.group(1) for m in PHONE_RE.finditer(text) if len(re.sub(r"\D", "", m.group(1))) >= 8]
-    if body_phones and re.search(r"\b(call|text|whatsapp|contact|dial)\b", full, re.I) and any(
+    if body_phones and (re.search(r"\b(call|text|whatsapp|contact|dial)\b", full, re.I) or re.search(CALLBACK_WORDS_ML, full, re.I)) and any(
             f.category in {"threat", "urgency", "credentials", "impersonation"} for f in flags):
         flags.append(Flag("callback", 0.25, "Urges you to call/text a number in an alarming message", body_phones[0]))
 
@@ -321,13 +369,18 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
 
     # promotional wording
     promo_hits = [m.group(0) for pat in PROMO_RULES if (m := re.search(pat, full, re.I))]
+    # Chinese/Malay/Tamil lists hold many terms per pattern, so count each distinct term
+    for pat in PROMO_ML:
+        for m in re.finditer(pat, full, re.I):
+            if m.group(0).lower() not in {h.lower() for h in promo_hits}:
+                promo_hits.append(m.group(0))
     shouting = any(f.category == "style" for f in flags)
     if promo_hits:
         flags.append(Flag("promo", 0.15, "Promotional / marketing wording", promo_hits[0]))
 
     # risky topics -> content warnings (+ score for most)
     topic_hits: dict[str, tuple[float, str]] = {}
-    for topic, w, pat in TOPIC_RULES:
+    for topic, w, pat in TOPIC_RULES + ML_TOPIC_RULES:
         m = re.search(pat, full, re.I)
         if m and w >= topic_hits.get(topic, (-1, ""))[0]:
             topic_hits[topic] = (w, m.group(0))
@@ -340,15 +393,15 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
             flags.append(Flag("risky_topic", w, f"Mentions: {title.lower()}", ev))
 
     # promotional / sales wording on top of a risky topic scores higher than a plain mention
-    promo_like = re.search(SALE_INTENT, full, re.I) or (promo_hits and promo_hits[0])
+    promo_like = _sale_match(full) or (promo_hits and promo_hits[0])
     if promo_like and topic_hits.keys() & {"gambling", "lending", "adult", "substances"}:
         ev = promo_like if isinstance(promo_like, str) else promo_like.group(0)
         flags.append(Flag("topic_promotion", 0.2, "Promotes or sells a risky product or service", ev))
 
     # offering / soliciting banned or illegal goods is treated as more serious than a mention
-    if topic_hits.keys() & {"illegal", "vapes"} and re.search(SALE_INTENT, full, re.I):
+    if topic_hits.keys() & {"illegal", "vapes"} and _sale_match(full):
         flags.append(Flag("illegal_sale", 0.6, "Offers or seeks to sell illegal or banned goods",
-                          re.search(SALE_INTENT, full, re.I).group(0)))
+                          _sale_match(full).group(0)))
 
     score = round(combine([f.weight for f in flags]) * 100)
     label = "likely_scam" if score >= 65 else "suspicious" if score >= 35 else "low_risk"
@@ -369,39 +422,54 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
         "warnings": warnings,
         "topics": sorted(topic_hits),
         "promo_hits": promo_hits,
-        "advice": _advice(label, flags, sorted(topic_hits)),
+        "advice_ids": (aids := _advice_ids(label, flags, sorted(topic_hits))),
+        "advice": [ADVICE[i] for i in aids],
     }
 
 
-def _advice(label: str, flags: list[Flag], topics: list[str] | None = None) -> list[str]:
+ADVICE = {
+    "no_flags": "No obvious red flags, but stay cautious with unexpected requests.",
+    "link": "Do not click the links. Type the company's official address into your browser instead.",
+    "credentials": "Never share passwords, OTPs, PINs or card details by message or phone.",
+    "payment": "Legitimate organisations don't ask for gift cards, crypto or wire transfers.",
+    "callback": "Don't call back numbers given in the message. Use the official number on the company's website or your card.",
+    "lending_sg": "Singapore: licensed moneylenders can't solicit loans by SMS, calls or messaging apps. Check the Ministry of Law's list of licensed moneylenders, never pay fees upfront, and report unlicensed moneylending to the Singapore Police Force.",
+    "gambling_sg": "Singapore: only licensed operators may offer gambling. Joining unlicensed online gambling sites is an offence.",
+    "risky_topic": "Treat offers involving gambling, loans, adult content or illegal activity with extra caution. Never pay fees up front or send personal photos.",
+    "harmful_1": "Don't reply, buy or share this. Selling or buying banned items such as vapes or drugs is illegal in many places, including Singapore, and offers like this can be traps or lead to prosecution.",
+    "harmful_2": "Report it to your local authority (in Singapore, the Health Sciences Authority for vapes, or the police).",
+    "spam": "This looks like promotional spam. If you didn't ask for it, don't click or reply, and check any company is genuinely licensed before sharing details. Block the sender and delete it.",
+    "obfuscation": "Odd spellings like L0CAL are used to slip past spam filters. Honest businesses rarely write this way.",
+    "report": "Report it to the police or through the ScamShield app (scamshield.gov.sg), then delete it.",
+}
+
+
+def _advice_ids(label: str, flags: list[Flag], topics: list[str] | None = None) -> list[str]:
     cats = {f.category for f in flags}
-    tips = []
-    if label == "low_risk" and not flags:
-        return ["No obvious red flags, but stay cautious with unexpected requests."]
-    if "link" in cats:
-        tips.append("Do not click the links. Type the company's official address into your browser instead.")
-    if "credentials" in cats:
-        tips.append("Never share passwords, OTPs, PINs or card details by message or phone.")
-    if "payment" in cats:
-        tips.append("Legitimate organisations don't ask for gift cards, crypto or wire transfers.")
-    if cats & {"caller_id", "callback", "sender"}:
-        tips.append("Don't call back numbers given in the message. Use the official number on the company's website or your card.")
     topics = topics or []
+    if label == "low_risk" and not flags:
+        return ["no_flags"]
+    ids = []
+    if "link" in cats:
+        ids.append("link")
+    if "credentials" in cats:
+        ids.append("credentials")
+    if "payment" in cats:
+        ids.append("payment")
+    if cats & {"caller_id", "callback", "sender"}:
+        ids.append("callback")
     if "lending" in topics:
-        tips.append("Singapore: licensed moneylenders can't solicit loans by SMS, calls or messaging apps. Check the Ministry of Law's list of licensed moneylenders, never pay fees upfront, and report unlicensed moneylending to the Singapore Police Force.")
+        ids.append("lending_sg")
     if "gambling" in topics:
-        tips.append("Singapore: only licensed operators may offer gambling. Joining unlicensed online gambling sites is an offence.")
+        ids.append("gambling_sg")
     if "risky_topic" in cats:
-        tips.append("Treat offers involving gambling, loans, adult content or illegal activity with extra caution. Never pay fees up front or send personal photos.")
+        ids.append("risky_topic")
     if label == "harmful":
-        tips.append("Don't reply, buy or share this. Selling or buying banned items such as vapes or drugs is illegal in many places, including Singapore, and offers like this can be traps or lead to prosecution.")
-        tips.append("Report it to your local authority (in Singapore, the Health Sciences Authority for vapes, or the police).")
-        return tips
+        return ids + ["harmful_1", "harmful_2"]
     if label == "spam":
-        tips.append("This looks like promotional spam. If you didn't ask for it, don't click or reply, and check any company is genuinely licensed before sharing details. Block the sender and delete it.")
-        return tips
+        return ids + ["spam"]
     if "obfuscation" in cats:
-        tips.append("Odd spellings like L0CAL are used to slip past spam filters. Honest businesses rarely write this way.")
+        ids.append("obfuscation")
     if label != "low_risk":
-        tips.append("Report it (e.g. forward to your provider's spam line or reportphishing@apwg.org) and delete it.")
-    return tips
+        ids.append("report")
+    return ids

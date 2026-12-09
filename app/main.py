@@ -9,7 +9,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .detector import analyze
-from . import db
+from . import db, i18n
+from .samples import SAMPLES, is_sample
 from . import transcribe
 
 MAX_AUDIO_BYTES = 25 * 1024 * 1024
@@ -36,16 +37,23 @@ class AnalyzeRequest(BaseModel):
     subject: str = Field("", max_length=500)
     channel: str = Field("message", pattern="^(message|sms|email|call)$")
     source: str = Field("text_input", pattern="^(text_input|live_listen)$")
+    lang: str = Field("en", pattern="^(en|zh|ms|ta)$", description="Language for explanations and advice")
     save: bool = Field(True, description="Store an anonymised copy. Live listening sets this to false while the call is in progress.")
 
 
 @app.post("/api/analyze")
 def analyze_endpoint(req: AnalyzeRequest):
     result = analyze(req.text, req.sender, req.subject, req.channel)
-    if req.save and (req.text.strip() or req.subject.strip()):
+    # Demo messages from the sample buttons are never stored.
+    if req.save and (req.text.strip() or req.subject.strip()) and not is_sample(req.text):
         db.save_analysis(result=result, text=req.text, sender=req.sender, subject=req.subject,
                          channel=req.channel, source=req.source)
-    return result
+    return i18n.localize(result, req.lang)
+
+
+@app.get("/api/samples")
+def samples():
+    return SAMPLES
 
 
 @app.post("/api/analyze-audio")
@@ -53,6 +61,7 @@ async def analyze_audio(
     file: UploadFile = File(...),
     sender: str = Form("", max_length=320),
     channel: str = Form("call"),
+    lang: str = Form("en"),
 ):
     """Transcribe an uploaded recording, then run the normal detector on the transcript."""
     suffix = Path(file.filename or "").suffix.lower()
@@ -77,6 +86,7 @@ async def analyze_audio(
     await run_in_threadpool(lambda: db.save_analysis(
         result=result, text=text, sender=sender, subject="", channel=channel,
         source="audio_upload", audio_type=suffix))
+    result = i18n.localize(result, lang)
     result["transcript"] = text
     return result
 

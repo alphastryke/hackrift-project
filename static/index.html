@@ -7,8 +7,10 @@
 <style>
   :root { --bg:#0f172a; --card:#1e293b; --text:#e2e8f0; --muted:#94a3b8; --green:#22c55e; --amber:#f59e0b; --red:#ef4444; --accent:#38bdf8; --purple:#d946ef; --orange:#f97316; }
   * { box-sizing:border-box; }
-  body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--text); }
+  body { margin:0; font-family:system-ui,'Segoe UI','Noto Sans','Noto Sans SC','Microsoft YaHei','Nirmala UI','Noto Sans Tamil',sans-serif; background:var(--bg); color:var(--text); }
   main { max-width:1000px; margin:0 auto; padding:24px; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  .langbox { display:flex; align-items:center; gap:8px; } .langbox label { margin:0; } .langbox select { width:auto; }
   h1 { margin:0 0 4px; } .sub { color:var(--muted); margin-bottom:20px; }
   .grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
   @media (max-width:800px){ .grid{grid-template-columns:1fr;} }
@@ -42,153 +44,478 @@
 </head>
 <body>
 <main>
-  <h1>🛡️ Scam Shield</h1>
-  <div class="sub">Paste a message, email or caller ID and see what looks suspicious. Prototype: rule-based detection.</div>
-  <div class="sub" style="font-size:13px;margin-top:-12px">🔒 Messages you analyse are saved anonymously. Please avoid pasting personal details.</div>
+  <div class="top">
+    <h1>🛡 Scam Shield</h1>
+    <div class="langbox"><label for="lang" data-i18n="lang_label">Language</label>
+      <select id="lang"><option value="en">English</option><option value="zh">中文</option><option value="ms">Bahasa Melayu</option><option value="ta">தமிழ்</option></select></div>
+  </div>
+  <div class="sub" data-i18n="subtitle"></div>
+  <div class="sub" style="font-size:13px;margin-top:-12px" data-i18n="privacy"></div>
   <div class="grid">
     <section class="card">
-      <div class="samples">
-        Try a sample:
-        <button data-s="0">Bank SMS</button>
-        <button data-s="1">Phishing email</button>
-        <button data-s="2">Delivery fee</button>
-        <button data-s="3">Prize call</button>
-        <button data-s="4">Legit message</button>
-        <button data-s="5">Loan spam</button>
-        <button data-s="6">Vape ad</button>
-      </div>
-      <label>Channel</label>
-      <select id="channel"><option value="sms">SMS / chat</option><option value="email">Email</option><option value="call">Phone call</option><option value="message">Other</option></select>
-      <label>Sender (phone number, caller ID or email address)</label>
-      <input id="sender" placeholder="+1 809 555 0199, unknown, or security@paypa1-alerts.com">
-      <label>Subject (emails)</label>
+      <div class="samples"><span data-i18n="samples_label"></span> <span id="sampleButtons"></span></div>
+      <label data-i18n="channel"></label>
+      <select id="channel"><option value="sms" data-i18n="ch_sms"></option><option value="email" data-i18n="ch_email"></option><option value="call" data-i18n="ch_call"></option><option value="message" data-i18n="ch_message"></option></select>
+      <label data-i18n="sender"></label>
+      <input id="sender" placeholder="+65 9123 4567, unknown, security@paypa1-alerts.com">
+      <label data-i18n="subject"></label>
       <input id="subject">
-      <label>Message / transcript</label>
-      <textarea id="text" placeholder="Paste the message here..."></textarea>
+      <label data-i18n="message"></label>
+      <textarea id="text" data-i18n-ph="message_ph"></textarea>
       <div class="row">
-        <button id="listen" type="button">🎙️ Listen to call</button>
-        <label class="btn" for="audio">📁 Upload recording</label>
+        <button id="listen" type="button"></button>
+        <label class="btn" for="audio" data-i18n="upload"></label>
         <input id="audio" type="file" accept="audio/*,.amr,.3gp" hidden>
       </div>
-      <div id="status">Tip: for a live call, put it on speakerphone and click "Listen to call".</div>
-      <button class="primary" id="go">Analyze</button>
+      <div id="status"></div>
+      <button class="primary" id="go" data-i18n="analyze"></button>
     </section>
-    <section class="card" id="result">
-      <div class="empty">Results will appear here.</div>
-    </section>
+    <section class="card" id="result"><div class="empty" data-i18n="placeholder"></div></section>
   </div>
 </main>
 <script>
-const SAMPLES = [
- {channel:"sms", sender:"+1 876 555 0142", subject:"", text:"URGENT: Your Chase account has been suspended due to unauthorized access. Verify your identity immediately at http://chase-secure-login.xyz/verify or your account will be closed within 24 hours."},
- {channel:"email", sender:"PayPal Support <service@gmail.com>", subject:"Final notice: confirm your payment", text:"Dear customer,\n\nWe noticed unusual activity. Click here to confirm your account: http://paypa1.com.account-verify.top/login\nProvide your password and card number to avoid legal action.\n\nPayPal Security Team"},
- {channel:"sms", sender:"unknown", subject:"", text:"Your package is on hold. Pay the customs fee of $2.99 here: bit.ly/3xYzAbC"},
- {channel:"call", sender:"Private", subject:"", text:"Congratulations, you have won a cash prize! To claim your reward, buy gift cards and read us the codes. Do not tell anyone. Call 555-0101-8899 right away."},
- {channel:"sms", sender:"+1 415 555 0123", subject:"", text:"Hey, running 10 mins late for lunch. Table is under Sam. See you at https://www.google.com/maps"},
- {channel:"sms", sender:"", subject:"", text:"NEED CASH? SPECIAL OFFER!\nLOANS UP TO $300,000\nBUSINESS & PERSONAL LOANS\nFAST | EASY | LOW RATES\n100% L0CAL Company\nWS:https://hellosg.app/kaydencredithelp"},
- {channel:"sms", sender:"", subject:"", text:"LOOKING FOR VAPES? CONTACT US AT +1 924021092, PROVIDE FREE SHIPPING AND DISCOUNTS ON BULK PURCHASES #FAST #SAFE"}
-];
+const I18N = {
+ "en": {
+  "subtitle": "Paste a message, email or caller ID and see what looks suspicious. Prototype: rule-based detection.",
+  "privacy": "🔒 Messages you analyse are saved anonymously (sample messages are not). Please avoid pasting personal details.",
+  "lang_label": "Language",
+  "samples_label": "Try a sample:",
+  "channel": "Channel",
+  "ch_sms": "SMS / chat",
+  "ch_email": "Email",
+  "ch_call": "Phone call",
+  "ch_message": "Other",
+  "sender": "Sender (phone number, caller ID or email address)",
+  "subject": "Subject (emails)",
+  "message": "Message / transcript",
+  "message_ph": "Paste the message here...",
+  "listen": "🎙 Listen to call",
+  "stop": "⏹ Stop listening",
+  "upload": "📁 Upload recording",
+  "tip": "Tip: for a live call, put it on speakerphone and click \"Listen to call\".",
+  "analyze": "Analyze",
+  "placeholder": "Results will appear here.",
+  "h_warnings": "Content warnings",
+  "h_flags": "Red flags",
+  "h_links": "Links found",
+  "h_todo": "What to do",
+  "h_highlight": "Highlighted message",
+  "h_transcript": "Transcript",
+  "none_found": "None found.",
+  "matched": "Matched",
+  "raised": "raised the risk score",
+  "error": "Error",
+  "transcribing": "Transcribing {name}... (first run downloads the speech model, this can take a minute)",
+  "transcribed": "Transcribed {name}.",
+  "upload_failed": "Upload failed",
+  "listening": "Listening... the risk score updates every few seconds.",
+  "stopped": "Stopped listening.",
+  "need_chrome": "Live listening needs Chrome or Edge. You can still upload a recording.",
+  "mic_denied": "Microphone permission denied.",
+  "speech_error": "Speech error",
+  "l_harmful": "ILLEGAL / HARMFUL CONTENT",
+  "l_spam": "SPAM / PROMOTIONAL",
+  "l_likely_scam": "LIKELY SCAM",
+  "l_suspicious": "SUSPICIOUS",
+  "l_low_risk": "LOW RISK",
+  "s_bank_sms": "Bank SMS",
+  "s_phishing_email": "Phishing email",
+  "s_delivery_fee": "Delivery fee",
+  "s_prize_call": "Prize call",
+  "s_legit": "Legit message",
+  "s_loan_spam": "Loan spam",
+  "s_vape_ad": "Vape ad",
+  "s_zh_bank": "Chinese bank SMS",
+  "s_ms_prize": "Malay prize SMS",
+  "s_ta_bank": "Tamil bank SMS",
+  "c_urgency": "Urgency",
+  "c_threat": "Threat",
+  "c_credentials": "Credentials",
+  "c_action": "Pressure to act",
+  "c_payment": "Payment",
+  "c_prize": "Prize bait",
+  "c_impersonation": "Impersonation",
+  "c_secrecy": "Secrecy",
+  "c_delivery": "Delivery",
+  "c_romance_job": "Job / investment",
+  "c_call_script": "Scam-call script",
+  "c_generic_greeting": "Generic greeting",
+  "c_style": "Style",
+  "c_link": "Link",
+  "c_caller_id": "Caller ID",
+  "c_sender": "Sender",
+  "c_callback": "Callback",
+  "c_obfuscation": "Disguised spelling",
+  "c_promo": "Promotion",
+  "c_risky_topic": "Risky topic",
+  "c_topic_promotion": "Risky promotion",
+  "c_illegal_sale": "Illegal sale"
+ },
+ "zh": {
+  "subtitle": "粘贴短信、电子邮件或来电号码，查看哪些地方可疑。原型版本：基于规则的检测。",
+  "privacy": "🔒 你分析的信息会以匿名方式保存（示例信息不会保存）。请避免粘贴个人资料。",
+  "lang_label": "语言",
+  "samples_label": "试试示例：",
+  "channel": "渠道",
+  "ch_sms": "短信／聊天",
+  "ch_email": "电子邮件",
+  "ch_call": "电话",
+  "ch_message": "其他",
+  "sender": "发送者（电话号码、来电显示或电子邮件地址）",
+  "subject": "主题（电子邮件）",
+  "message": "信息／通话文字记录",
+  "message_ph": "请在此粘贴信息……",
+  "listen": "🎙 监听通话",
+  "stop": "⏹ 停止监听",
+  "upload": "📁 上传录音",
+  "tip": "提示：如果是正在进行的通话，请开启免提，然后点击“监听通话”。",
+  "analyze": "分析",
+  "placeholder": "结果会显示在这里。",
+  "h_warnings": "内容警告",
+  "h_flags": "可疑迹象",
+  "h_links": "发现的链接",
+  "h_todo": "该怎么做",
+  "h_highlight": "标出可疑之处的信息",
+  "h_transcript": "文字记录",
+  "none_found": "未发现。",
+  "matched": "匹配内容",
+  "raised": "已提高风险评分",
+  "error": "错误",
+  "transcribing": "正在转写 {name}……（首次使用需下载语音模型，可能需要一分钟）",
+  "transcribed": "已转写 {name}。",
+  "upload_failed": "上传失败",
+  "listening": "正在监听……风险评分每隔几秒更新一次。",
+  "stopped": "已停止监听。",
+  "need_chrome": "实时监听需要使用 Chrome 或 Edge 浏览器。你仍可上传录音。",
+  "mic_denied": "麦克风权限被拒绝。",
+  "speech_error": "语音识别错误",
+  "l_harmful": "非法／有害内容",
+  "l_spam": "垃圾／推销信息",
+  "l_likely_scam": "很可能是诈骗",
+  "l_suspicious": "可疑",
+  "l_low_risk": "低风险",
+  "s_bank_sms": "银行短信",
+  "s_phishing_email": "钓鱼邮件",
+  "s_delivery_fee": "派送费用",
+  "s_prize_call": "中奖电话",
+  "s_legit": "正常信息",
+  "s_loan_spam": "贷款垃圾信息",
+  "s_vape_ad": "电子烟广告",
+  "s_zh_bank": "中文银行短信",
+  "s_ms_prize": "马来语中奖短信",
+  "s_ta_bank": "泰米尔语银行短信",
+  "c_urgency": "紧迫感",
+  "c_threat": "威胁",
+  "c_credentials": "敏感资料",
+  "c_action": "催促行动",
+  "c_payment": "付款",
+  "c_prize": "奖品诱饵",
+  "c_impersonation": "冒充",
+  "c_secrecy": "保密",
+  "c_delivery": "派送",
+  "c_romance_job": "工作／投资",
+  "c_call_script": "诈骗电话用语",
+  "c_generic_greeting": "笼统称呼",
+  "c_style": "格式",
+  "c_link": "链接",
+  "c_caller_id": "来电显示",
+  "c_sender": "发送者",
+  "c_callback": "回拨",
+  "c_obfuscation": "伪装拼写",
+  "c_promo": "推销",
+  "c_risky_topic": "风险话题",
+  "c_topic_promotion": "风险推销",
+  "c_illegal_sale": "非法销售"
+ },
+ "ms": {
+  "subtitle": "Tampal mesej, e-mel atau ID pemanggil untuk melihat apa yang mencurigakan. Prototaip: pengesanan berasaskan peraturan.",
+  "privacy": "🔒 Mesej yang anda analisis disimpan secara tanpa nama (mesej contoh tidak disimpan). Sila elakkan menampal butiran peribadi.",
+  "lang_label": "Bahasa",
+  "samples_label": "Cuba contoh:",
+  "channel": "Saluran",
+  "ch_sms": "SMS / sembang",
+  "ch_email": "E-mel",
+  "ch_call": "Panggilan telefon",
+  "ch_message": "Lain-lain",
+  "sender": "Penghantar (nombor telefon, ID pemanggil atau alamat e-mel)",
+  "subject": "Subjek (e-mel)",
+  "message": "Mesej / transkrip",
+  "message_ph": "Tampal mesej di sini...",
+  "listen": "🎙 Dengar panggilan",
+  "stop": "⏹ Berhenti mendengar",
+  "upload": "📁 Muat naik rakaman",
+  "tip": "Petua: untuk panggilan langsung, hidupkan pembesar suara dan klik \"Dengar panggilan\".",
+  "analyze": "Analisis",
+  "placeholder": "Keputusan akan dipaparkan di sini.",
+  "h_warnings": "Amaran kandungan",
+  "h_flags": "Tanda amaran",
+  "h_links": "Pautan ditemui",
+  "h_todo": "Apa yang perlu dilakukan",
+  "h_highlight": "Mesej dengan penyerlahan",
+  "h_transcript": "Transkrip",
+  "none_found": "Tiada ditemui.",
+  "matched": "Dipadankan",
+  "raised": "menaikkan skor risiko",
+  "error": "Ralat",
+  "transcribing": "Menyalin {name}... (larian pertama memuat turun model suara, mungkin mengambil masa seminit)",
+  "transcribed": "{name} telah disalin.",
+  "upload_failed": "Muat naik gagal",
+  "listening": "Sedang mendengar... skor risiko dikemas kini setiap beberapa saat.",
+  "stopped": "Berhenti mendengar.",
+  "need_chrome": "Pendengaran langsung memerlukan Chrome atau Edge. Anda masih boleh memuat naik rakaman.",
+  "mic_denied": "Kebenaran mikrofon ditolak.",
+  "speech_error": "Ralat pertuturan",
+  "l_harmful": "KANDUNGAN HARAM / MEMBAHAYAKAN",
+  "l_spam": "SPAM / PROMOSI",
+  "l_likely_scam": "BERKEMUNGKINAN PENIPUAN",
+  "l_suspicious": "MENCURIGAKAN",
+  "l_low_risk": "RISIKO RENDAH",
+  "s_bank_sms": "SMS bank",
+  "s_phishing_email": "E-mel pancingan data",
+  "s_delivery_fee": "Yuran penghantaran",
+  "s_prize_call": "Panggilan hadiah",
+  "s_legit": "Mesej sah",
+  "s_loan_spam": "Spam pinjaman",
+  "s_vape_ad": "Iklan vape",
+  "s_zh_bank": "SMS bank (Cina)",
+  "s_ms_prize": "SMS hadiah (Melayu)",
+  "s_ta_bank": "SMS bank (Tamil)",
+  "c_urgency": "Desakan",
+  "c_threat": "Ugutan",
+  "c_credentials": "Maklumat log masuk",
+  "c_action": "Desakan bertindak",
+  "c_payment": "Pembayaran",
+  "c_prize": "Umpan hadiah",
+  "c_impersonation": "Penyamaran",
+  "c_secrecy": "Kerahsiaan",
+  "c_delivery": "Penghantaran",
+  "c_romance_job": "Kerja / pelaburan",
+  "c_call_script": "Skrip panggilan penipuan",
+  "c_generic_greeting": "Ucapan umum",
+  "c_style": "Gaya",
+  "c_link": "Pautan",
+  "c_caller_id": "ID pemanggil",
+  "c_sender": "Penghantar",
+  "c_callback": "Panggilan balik",
+  "c_obfuscation": "Ejaan menyamar",
+  "c_promo": "Promosi",
+  "c_risky_topic": "Topik berisiko",
+  "c_topic_promotion": "Promosi berisiko",
+  "c_illegal_sale": "Jualan haram"
+ },
+ "ta": {
+  "subtitle": "செய்தி, மின்னஞ்சல் அல்லது அழைப்பாளர் ஐடியை ஒட்டினால் எது சந்தேகத்திற்குரியது என்பதைக் காட்டும். முன்மாதிரி: விதி அடிப்படையிலான கண்டறிதல்.",
+  "privacy": "🔒 நீங்கள் பகுப்பாய்வு செய்யும் செய்திகள் அநாமதேயமாகச் சேமிக்கப்படும் (மாதிரிச் செய்திகள் சேமிக்கப்படாது). தனிப்பட்ட விவரங்களை ஒட்ட வேண்டாம்.",
+  "lang_label": "மொழி",
+  "samples_label": "மாதிரியை முயற்சிக்கவும்:",
+  "channel": "சேனல்",
+  "ch_sms": "SMS / அரட்டை",
+  "ch_email": "மின்னஞ்சல்",
+  "ch_call": "தொலைபேசி அழைப்பு",
+  "ch_message": "மற்றவை",
+  "sender": "அனுப்புநர் (தொலைபேசி எண், அழைப்பாளர் ஐடி அல்லது மின்னஞ்சல் முகவரி)",
+  "subject": "பொருள் (மின்னஞ்சல்)",
+  "message": "செய்தி / எழுத்துப்படி",
+  "message_ph": "செய்தியை இங்கே ஒட்டவும்...",
+  "listen": "🎙 அழைப்பைக் கேள்",
+  "stop": "⏹ கேட்பதை நிறுத்து",
+  "upload": "📁 பதிவைப் பதிவேற்று",
+  "tip": "குறிப்பு: நேரடி அழைப்பாக இருந்தால், ஸ்பீக்கர்போனில் வைத்து \"அழைப்பைக் கேள்\" என்பதைக் கிளிக் செய்யவும்.",
+  "analyze": "பகுப்பாய்வு செய்",
+  "placeholder": "முடிவுகள் இங்கே தோன்றும்.",
+  "h_warnings": "உள்ளடக்க எச்சரிக்கைகள்",
+  "h_flags": "எச்சரிக்கை அறிகுறிகள்",
+  "h_links": "கண்டறியப்பட்ட இணைப்புகள்",
+  "h_todo": "என்ன செய்ய வேண்டும்",
+  "h_highlight": "முக்கியப்படுத்தப்பட்ட செய்தி",
+  "h_transcript": "எழுத்துப்படி",
+  "none_found": "எதுவும் இல்லை.",
+  "matched": "பொருந்தியது",
+  "raised": "ஆபத்து மதிப்பெண்ணை உயர்த்தியது",
+  "error": "பிழை",
+  "transcribing": "{name} எழுத்தாக்கப்படுகிறது... (முதல் முறை பேச்சு மாதிரியைப் பதிவிறக்கும், ஒரு நிமிடம் ஆகலாம்)",
+  "transcribed": "{name} எழுத்தாக்கப்பட்டது.",
+  "upload_failed": "பதிவேற்றம் தோல்வி",
+  "listening": "கேட்கிறது... ஆபத்து மதிப்பெண் சில விநாடிகளுக்கு ஒருமுறை புதுப்பிக்கப்படும்.",
+  "stopped": "கேட்பது நிறுத்தப்பட்டது.",
+  "need_chrome": "நேரடிக் கேட்புக்கு Chrome அல்லது Edge தேவை. நீங்கள் பதிவைப் பதிவேற்றலாம்.",
+  "mic_denied": "மைக்ரோஃபோன் அனுமதி மறுக்கப்பட்டது.",
+  "speech_error": "பேச்சு பிழை",
+  "l_harmful": "சட்டவிரோத / தீங்கான உள்ளடக்கம்",
+  "l_spam": "ஸ்பாம் / விளம்பரம்",
+  "l_likely_scam": "மோசடியாக இருக்க வாய்ப்பு",
+  "l_suspicious": "சந்தேகத்திற்குரியது",
+  "l_low_risk": "குறைந்த ஆபத்து",
+  "s_bank_sms": "வங்கி SMS",
+  "s_phishing_email": "ஃபிஷிங் மின்னஞ்சல்",
+  "s_delivery_fee": "டெலிவரி கட்டணம்",
+  "s_prize_call": "பரிசு அழைப்பு",
+  "s_legit": "சாதாரண செய்தி",
+  "s_loan_spam": "கடன் ஸ்பாம்",
+  "s_vape_ad": "வேப் விளம்பரம்",
+  "s_zh_bank": "சீன வங்கி SMS",
+  "s_ms_prize": "மலாய் பரிசு SMS",
+  "s_ta_bank": "தமிழ் வங்கி SMS",
+  "c_urgency": "அவசரம்",
+  "c_threat": "மிரட்டல்",
+  "c_credentials": "உள்நுழைவு விவரங்கள்",
+  "c_action": "செயல்படத் தூண்டல்",
+  "c_payment": "கட்டணம்",
+  "c_prize": "பரிசு தூண்டில்",
+  "c_impersonation": "ஆள்மாறாட்டம்",
+  "c_secrecy": "ரகசியம்",
+  "c_delivery": "டெலிவரி",
+  "c_romance_job": "வேலை / முதலீடு",
+  "c_call_script": "மோசடி அழைப்பு உரை",
+  "c_generic_greeting": "பொது வணக்கம்",
+  "c_style": "நடை",
+  "c_link": "இணைப்பு",
+  "c_caller_id": "அழைப்பாளர் ஐடி",
+  "c_sender": "அனுப்புநர்",
+  "c_callback": "திரும்ப அழைப்பு",
+  "c_obfuscation": "மறைக்கப்பட்ட எழுத்துக்கூட்டல்",
+  "c_promo": "விளம்பரம்",
+  "c_risky_topic": "ஆபத்தான தலைப்பு",
+  "c_topic_promotion": "ஆபத்தான விளம்பரம்",
+  "c_illegal_sale": "சட்டவிரோத விற்பனை"
+ }
+};
+const SPEECH_LANG = {en:'en-SG', zh:'zh-CN', ms:'ms-MY', ta:'ta-SG'};
 const $ = id => document.getElementById(id);
-document.querySelectorAll('.samples button').forEach(b => b.onclick = () => {
-  const s = SAMPLES[b.dataset.s];
-  $('channel').value = s.channel; $('sender').value = s.sender; $('subject').value = s.subject; $('text').value = s.text;
-  analyze();
-});
-const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function colorFor(label){ return label==='harmful' ? 'var(--purple)' : label==='spam' ? 'var(--accent)' : label==='likely_scam' ? 'var(--red)' : label==='suspicious' ? 'var(--amber)' : label==='low_risk' ? 'var(--green)' : 'var(--orange)'; }  // unknown labels get a warning colour
-const NAMES = {harmful:'ILLEGAL / HARMFUL CONTENT', spam:'SPAM / PROMOTIONAL', likely_scam:'LIKELY SCAM', suspicious:'SUSPICIOUS', low_risk:'LOW RISK'};
-function highlight(text, flags){
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---- language ----
+let LANG = localStorage.getItem('lang') || (navigator.language || 'en').slice(0, 2);
+if (!I18N[LANG]) LANG = 'en';
+const t = (k, vars) => { let s = (I18N[LANG][k] ?? I18N.en[k] ?? k); for (const v in (vars||{})) s = s.replace('{'+v+'}', vars[v]); return s; };
+let SAMPLES = [], lastReq = null, statusKey = null;
+
+function applyStatic() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-i18n]').forEach(el => el.textContent = t(el.dataset.i18n));
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => el.placeholder = t(el.dataset.i18nPh));
+  $('listen').textContent = listening ? t('stop') : t('listen');
+  $('lang').value = LANG;
+  buildSampleButtons();
+  if (statusKey) setStatusKey(statusKey.key, statusKey.vars); else $('status').textContent = t('tip');
+}
+function buildSampleButtons() {
+  $('sampleButtons').innerHTML = SAMPLES.map(s => `<button type="button" data-id="${esc(s.id)}">${esc(t('s_' + s.id))}</button>`).join('');
+  $('sampleButtons').querySelectorAll('button').forEach(b => b.onclick = () => {
+    const s = SAMPLES.find(x => x.id === b.dataset.id);
+    $('channel').value = s.channel; $('sender').value = s.sender; $('subject').value = s.subject; $('text').value = s.text;
+    analyze();   // the server never stores sample messages
+  });
+}
+function setStatusKey(key, vars) { statusKey = {key, vars}; $('status').textContent = t(key, vars); }
+function setStatusRaw(text) { statusKey = null; $('status').textContent = text; }
+
+$('lang').onchange = () => {
+  LANG = $('lang').value; localStorage.setItem('lang', LANG);
+  applyStatic();
+  if (lastReq && !listening) postAnalyze(lastReq, false).then(d => d && render(d, lastReq.subject ? lastReq.subject + '\n' + lastReq.text : lastReq.text));
+};
+
+// ---- rendering ----
+function colorFor(label) { return label==='harmful' ? 'var(--purple)' : label==='spam' ? 'var(--accent)' : label==='likely_scam' ? 'var(--red)' : label==='suspicious' ? 'var(--amber)' : label==='low_risk' ? 'var(--green)' : 'var(--orange)'; }  // unknown labels get a warning colour
+function labelName(label) { const k = 'l_' + label; return I18N[LANG][k] || I18N.en[k] || String(label || 'CAUTION').replace(/_/g,' ').toUpperCase(); }
+function catName(c) { return I18N[LANG]['c_' + c] || I18N.en['c_' + c] || c.replace(/_/g,' '); }
+function highlight(text, flags) {
   let out = esc(text);
-  [...new Set(flags.map(f=>f.evidence).filter(e=>e && e.length>2 && text.includes(e)))]
-    .sort((a,b)=>b.length-a.length)
-    .forEach(e => { out = out.split(esc(e)).join('<mark>'+esc(e)+'</mark>'); });
+  [...new Set(flags.map(f => f.evidence).filter(e => e && e.length > 2 && text.includes(e)))]
+    .sort((a,b) => b.length - a.length)
+    .forEach(e => { out = out.split(esc(e)).join('<mark>' + esc(e) + '</mark>'); });
   return out;
 }
-function render(d, body){
+function render(d, body) {
   const c = colorFor(d.label);
   $('result').innerHTML = `
     <div class="gauge"><div class="score" style="color:${c}">${d.score}<span style="font-size:20px">/100</span></div>
-    <span class="badge" style="background:${c};color:#0f172a">${NAMES[d.label] || String(d.label || 'CAUTION').replace(/_/g,' ').toUpperCase()}</span>
+    <span class="badge" style="background:${c};color:#0f172a">${esc(labelName(d.label))}</span>
     <div class="bar"><div style="width:${d.score}%;background:${c}"></div></div></div>
-    ${(d.warnings||[]).length ? `<h3>Content warnings</h3>${d.warnings.map(w=>`<div class="warn ${w.topic==='self_harm'?'care':''}"><b>${w.topic==='self_harm'?'💙':'⚠️'} ${esc(w.title)}</b>${esc(w.message)}<small>Matched: ${esc(w.evidence)}${w.raises_score?' · raised the risk score':''}</small></div>`).join('')}`:''}
-    <h3>Red flags (${d.flags.length})</h3>
-    ${d.flags.length ? d.flags.map(f=>`<div class="flag" style="border-color:${f.weight>=.4?'var(--red)':f.weight>=.25?'var(--amber)':'var(--accent)'}">
-      <span class="cat">${esc(f.category.replace('_',' '))}</span><div>${esc(f.reason)}</div><small>${esc(f.evidence)}</small></div>`).join('') : '<div class="empty">None found.</div>'}
-    ${d.urls.length ? `<h3>Links found</h3><ul>${d.urls.map(u=>`<li>${esc(u)}</li>`).join('')}</ul>`:''}
-    <h3>What to do</h3><ul>${d.advice.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>
-    <h3>${d.transcript ? 'Transcript' : 'Highlighted message'}</h3><div id="highlight">${highlight(body, d.flags)}</div>`;
+    ${(d.warnings||[]).length ? `<h3>${t('h_warnings')}</h3>${d.warnings.map(w => `<div class="warn ${w.topic==='self_harm'?'care':''}"><b>${w.topic==='self_harm'?'💙':'⚠️'} ${esc(w.title)}</b>${esc(w.message)}<small>${t('matched')}: ${esc(w.evidence)}${w.raises_score ? ' · ' + t('raised') : ''}</small></div>`).join('')}` : ''}
+    <h3>${t('h_flags')} (${d.flags.length})</h3>
+    ${d.flags.length ? d.flags.map(f => `<div class="flag" style="border-color:${f.weight>=.4?'var(--red)':f.weight>=.25?'var(--amber)':'var(--accent)'}">
+      <span class="cat">${esc(catName(f.category))}</span><div>${esc(f.reason)}</div><small>${esc(f.evidence)}</small></div>`).join('') : `<div class="empty">${t('none_found')}</div>`}
+    ${d.urls.length ? `<h3>${t('h_links')}</h3><ul>${d.urls.map(u => `<li>${esc(u)}</li>`).join('')}</ul>` : ''}
+    <h3>${t('h_todo')}</h3><ul>${d.advice.map(a => `<li>${esc(a)}</li>`).join('')}</ul>
+    <h3>${d.transcript ? t('h_transcript') : t('h_highlight')}</h3><div id="highlight">${highlight(body, d.flags)}</div>`;
 }
-function setStatus(t){ $('status').textContent = t; }
-function currentBody(){ return {channel:$('channel').value, sender:$('sender').value, subject:$('subject').value, text:$('text').value}; }
-async function analyze(){
+function currentBody() { return {channel:$('channel').value, sender:$('sender').value, subject:$('subject').value, text:$('text').value}; }
+async function postAnalyze(body, save, extra) {
+  const r = await fetch('/api/analyze', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({...body, ...(extra||{}), lang:LANG, save})});
+  if (!r.ok) throw new Error('Server error ' + r.status);
+  return r.json();
+}
+async function analyze() {
   $('go').disabled = true;
   try {
-    const body = currentBody();
-    const r = await fetch('/api/analyze', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
-    if(!r.ok) throw new Error('Server error '+r.status);
-    render(await r.json(), body.subject+(body.subject?'\n':'')+body.text);
-  } catch(e){ $('result').innerHTML = `<div class="empty">Error: ${esc(e.message)}</div>`; }
+    const body = currentBody(); lastReq = body;
+    render(await postAnalyze(body, true), body.subject + (body.subject ? '\n' : '') + body.text);
+  } catch(e) { $('result').innerHTML = `<div class="empty">${t('error')}: ${esc(e.message)}</div>`; }
   $('go').disabled = false;
 }
 
-// ---- Upload a recording ----
+// ---- upload a recording ----
 $('audio').onchange = async () => {
-  const f = $('audio').files[0]; if(!f) return;
-  setStatus(`Transcribing ${f.name}... (first run downloads the speech model, this can take a minute)`);
+  const f = $('audio').files[0]; if (!f) return;
+  setStatusKey('transcribing', {name:f.name});
   $('go').disabled = true;
   try {
     const fd = new FormData();
-    fd.append('file', f); fd.append('sender', $('sender').value); fd.append('channel', 'call');
+    fd.append('file', f); fd.append('sender', $('sender').value); fd.append('channel', 'call'); fd.append('lang', LANG);
     const r = await fetch('/api/analyze-audio', {method:'POST', body:fd});
     const d = await r.json();
-    if(!r.ok) throw new Error(d.detail || ('Server error '+r.status));
+    if (!r.ok) throw new Error(d.detail || ('Server error ' + r.status));
     $('text').value = d.transcript; $('channel').value = 'call';
+    lastReq = {channel:'call', sender:$('sender').value, subject:'', text:d.transcript};
     render(d, d.transcript);
-    setStatus(`Transcribed ${f.name}.`);
-  } catch(e){ setStatus('Upload failed: '+e.message); }
+    setStatusKey('transcribed', {name:f.name});
+  } catch(e) { setStatusRaw(t('upload_failed') + ': ' + e.message); }
   $('audio').value = ''; $('go').disabled = false;
 };
 
-// ---- Live listening (browser speech recognition) ----
+// ---- live listening (browser speech recognition) ----
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null, listening = false, finalText = '', timer = null;
-async function liveAnalyze(extra){
-  const body = currentBody(); body.text = (finalText + (extra||'')).trim(); if(!body.text) return;
-  body.channel = 'call'; body.save = false;   // saved once, when listening stops
-  try {
-    const r = await fetch('/api/analyze', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
-    if(r.ok) render(await r.json(), body.text);
-  } catch(e){}
+async function liveAnalyze(extra) {
+  const body = currentBody(); body.text = (finalText + (extra||'')).trim(); if (!body.text) return;
+  body.channel = 'call'; lastReq = body;
+  try { render(await postAnalyze(body, false), body.text); } catch(e) {}   // saved once, when listening stops
 }
-function stopListening(){
-  listening = false; if(rec) rec.stop();
-  const finalBody = currentBody(); finalBody.channel = 'call'; finalBody.source = 'live_listen'; finalBody.text = $('text').value;
-  if(finalBody.text.trim()) fetch('/api/analyze', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(finalBody)}).catch(()=>{});
-  $('listen').classList.remove('live'); $('listen').textContent = '🎙️ Listen to call';
-  clearInterval(timer); setStatus('Stopped listening.');
+function stopListening() {
+  listening = false; if (rec) rec.stop();
+  const finalBody = currentBody(); finalBody.channel = 'call'; finalBody.text = $('text').value;
+  if (finalBody.text.trim()) postAnalyze(finalBody, true, {source:'live_listen'}).catch(() => {});
+  $('listen').classList.remove('live'); $('listen').textContent = t('listen');
+  clearInterval(timer); setStatusKey('stopped');
 }
 $('listen').onclick = () => {
-  if(listening) return stopListening();
-  if(!SR){ setStatus('Live listening needs Chrome or Edge. You can still upload a recording.'); return; }
-  rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = 'en-US';
+  if (listening) return stopListening();
+  if (!SR) { setStatusKey('need_chrome'); return; }
+  rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = SPEECH_LANG[LANG] || 'en-SG';
   finalText = $('text').value ? $('text').value + ' ' : '';
   let interim = '';
   rec.onresult = ev => {
     interim = '';
-    for(let i = ev.resultIndex; i < ev.results.length; i++){
-      const t = ev.results[i][0].transcript;
-      if(ev.results[i].isFinal) finalText += t + ' '; else interim += t;
+    for (let i = ev.resultIndex; i < ev.results.length; i++) {
+      const tr = ev.results[i][0].transcript;
+      if (ev.results[i].isFinal) finalText += tr + ' '; else interim += tr;
     }
     $('text').value = finalText + interim;
   };
-  rec.onerror = ev => { setStatus(ev.error === 'not-allowed' ? 'Microphone permission denied.' : 'Speech error: '+ev.error); if(ev.error==='not-allowed'||ev.error==='service-not-allowed') stopListening(); };
-  rec.onend = () => { if(listening) { try{ rec.start(); }catch(e){} } };  // keep going through pauses
+  rec.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { stopListening(); setStatusKey('mic_denied'); } else setStatusRaw(t('speech_error') + ': ' + ev.error); };
+  rec.onend = () => { if (listening) { try { rec.start(); } catch(e) {} } };   // keep going through pauses
   rec.start(); listening = true;
-  $('listen').classList.add('live'); $('listen').textContent = '⏹ Stop listening';
-  setStatus('Listening... the risk score updates every few seconds.');
-  timer = setInterval(() => liveAnalyze(interim ? interim : ''), 3000);
+  $('listen').classList.add('live'); $('listen').textContent = t('stop');
+  setStatusKey('listening');
+  timer = setInterval(() => liveAnalyze(interim), 3000);
 };
 $('go').onclick = analyze;
+
+// ---- start ----
+applyStatic();
+fetch('/api/samples').then(r => r.json()).then(list => { SAMPLES = list; buildSampleButtons(); }).catch(() => {});
 </script>
 </body>
 </html>

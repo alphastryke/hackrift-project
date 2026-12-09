@@ -29,6 +29,15 @@ Open http://localhost:8000.
 - **Listen to call:** click the button, allow the microphone, and put the phone call on speakerphone. The browser transcribes speech live and the score refreshes every 3 seconds. Needs Chrome or Edge; Chrome sends the audio to Google for recognition. A web app can't tap call audio directly, because iOS and Android block that.
 - **Upload recording:** upload WAV, MP3, M4A, OGG, FLAC, AMR and similar files (25 MB max). The server transcribes them locally with faster-whisper and runs the same detector. `POST /api/analyze-audio` (multipart: `file`, optional `sender`).
 
+## Languages (English, 中文, Bahasa Melayu, தமிழ்)
+
+Use the language selector at the top right. It translates the whole page and the explanations the server returns (red flags, content warnings, advice), and it is remembered in your browser. The detector also reads messages written in Chinese, Malay and Tamil (and mixed-language text), whichever language the page is in. The API takes `lang` (`en`, `zh`, `ms`, `ta`) on `POST /api/analyze`, and as a form field on `/api/analyze-audio`.
+
+- Live listening uses the page language for speech recognition (`en-SG`, `zh-CN`, `ms-MY`, `ta-SG`). Recording upload auto-detects the language, but the default Whisper `base` model is weak on Tamil: set `WHISPER_MODEL=small` for better accuracy.
+- Translations are in `app/i18n.py` (server text) and `static/index.html` (page text). Detection terms are in `ML_TEXT`, `ML_TOPIC_RULES`, `PROMO_ML` and `SALE_INTENT_ML` in `app/detector.py`.
+- The translations and the Chinese, Malay and Tamil keyword lists were written for this prototype and have not been reviewed by native speakers. Tamil coverage in particular is basic, because Tamil words change form heavily. Please review and extend them before real use.
+- Name masking in stored messages (for example "Dear John") only works for English greetings. Phone numbers, emails, long digit strings and URL paths are masked in every language.
+
 ## Data storage (anonymous, write-only)
 
 Every analysis is saved to a local SQLite file, `scamshield.db`, created automatically on first start (git-ignored). Set `SCAMSHIELD_DB` to use another database such as Postgres.
@@ -45,7 +54,9 @@ Privacy measures (`app/privacy.py`):
 - Phone numbers, emails, long digit strings (OTPs, card numbers) and URL paths/queries are masked before saving. Names in greetings and sign-offs are masked on a best-effort basis.
 - Senders are stored as a salted hash (`SCAMSHIELD_SALT`, or an auto-generated `.scamshield_salt` file). Hidden caller IDs are stored as `hidden`.
 - Audio is never stored. Live listening saves once when you stop, not on every refresh.
+- Sample messages from the demo buttons are never stored (the server recognises them, see `app/samples.py`).
 - No API endpoint reads stored data back.
+- If your database already contains sample messages from before this change, remove them with `python -m app.purge_samples` (a dry run that shows the count), then `python -m app.purge_samples --delete`.
 - Masking is pattern-based and will miss some details, so the UI asks users not to paste personal information.
 
 ## What it checks (`app/detector.py`)
