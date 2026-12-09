@@ -14,6 +14,32 @@ Open http://localhost:8000.
 
 **Optional, for recordings and private listening:** run `python -m app.install_audio` (works on every Python version, including 3.15). Do not run `pip install faster-whisper` directly on very new Python versions: it needs `onnxruntime`, which has no build there, and pip stops with a dependency conflict. The installer skips that package (it only powers an optional silence filter). The rest of the app works without this step.
 
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+The tests don't need the speech model; transcription is faked in `tests/test_api.py`. GitHub Actions runs the same suite on Python 3.10-3.13 for every pull request and every push to `main` (`.github/workflows/ci.yml`).
+
+| File | Covers |
+|---|---|
+| `tests/test_detector.py` | scoring, labels, text rules, URL/phone extraction, advice, and scam/legitimate message samples |
+| `tests/test_checks.py` | URL, phone number and email sender checks |
+| `tests/test_api.py` | the HTTP endpoints, including upload limits and error codes |
+| `tests/test_transcribe.py` | transcription wiring, without loading Whisper |
+| `tests/test_performance.py` | time limits for `analyze()` on inputs up to the 20,000-character API maximum |
+
+CI also prints a coverage report. To get it locally, run `pytest --cov=app --cov-report=term-missing`.
+
+### Known limitations
+
+Detection mistakes we know about are kept as tests marked `xfail` in `tests/test_detector.py` and `tests/test_checks.py`. They run on every build. `xfail_strict` is on, so when a fix makes one pass, the suite fails until the marker is removed.
+
+- **False positives:** brand names found inside unrelated words (`groups.google.com` matches "ups", `pineapple.com` matches "apple"). Single keywords like "password", "bitcoin", "congratulations", "government" or "CEO" score as suspicious even when nothing is being requested.
+- **Misses:** each rule counts only its first match, and some wordings aren't covered (for example "account is locked").
+
 ## API
 
 `POST /api/analyze`
