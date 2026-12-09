@@ -38,7 +38,7 @@ CI also prints a coverage report. To get it locally, run `pytest --cov=app --cov
 Detection mistakes we know about are kept as tests marked `xfail` in `tests/test_detector.py` and `tests/test_checks.py`. They run on every build. `xfail_strict` is on, so when a fix makes one pass, the suite fails until the marker is removed.
 
 - **False positives:** brand names found inside unrelated words (`groups.google.com` matches "ups", `pineapple.com` matches "apple"). Single keywords like "password", "bitcoin", "congratulations", "government" or "CEO" score as suspicious even when nothing is being requested.
-- **Misses:** each rule counts only its first match, and some wordings aren't covered (for example "account is locked").
+- **Misses:** each rule counts only its first match, so a prize message that repeats its lure is under-scored (`prize_undercounted` in `tests/test_detector.py`), and wordings the keyword rules don't cover are missed.
 
 ## API
 
