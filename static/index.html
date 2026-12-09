@@ -41,6 +41,7 @@
   .tier b { font-weight:600; } .tier.on { border-color:var(--tc); color:var(--text); background:#0f172a; box-shadow:0 0 0 1px var(--tc); }
   input[type=checkbox] { width:auto; margin-right:6px; vertical-align:middle; } label.check { display:flex; align-items:center; margin-top:12px; }
   button:disabled { opacity:.45; cursor:not-allowed; }
+  .note { font-size:12px; color:var(--amber); margin-top:4px; }
   #status { font-size:13px; color:var(--muted); margin-top:8px; min-height:18px; }
   ul { padding-left:20px; } .empty { color:var(--muted); }
   mark { background:#7f1d1d; color:#fff; border-radius:3px; padding:0 2px; }
@@ -62,7 +63,9 @@
       <label data-i18n="channel"></label>
       <select id="channel"><option value="sms" data-i18n="ch_sms"></option><option value="email" data-i18n="ch_email"></option><option value="call" data-i18n="ch_call"></option><option value="message" data-i18n="ch_message"></option></select>
       <label id="senderLabel" for="sender"></label>
-      <input id="sender">
+      <input id="sender" autocomplete="off">
+      <label class="check" id="hiddenSenderField"><input type="checkbox" id="hiddenSender"> <span data-i18n="sender_hidden"></span></label>
+      <div class="note" id="senderNote" hidden></div>
       <div id="subjectField">
         <label data-i18n="subject" for="subject"></label>
         <input id="subject">
@@ -101,14 +104,13 @@ const I18N = {
   "subject": "Subject (emails)",
   "message": "Message / transcript",
   "message_ph": "Paste the message here...",
-  "sender": "Sender (phone number, caller ID or email address)",
   "sender_ph": "+65 9123 4567, unknown, or security@paypa1-alerts.com",
-  "sender_sms": "Sender (phone number or sender name)",
-  "sender_ph_sms": "+65 9123 4567 or a name such as DBS",
+  "sender_sms": "Sender's phone number",
+  "sender_ph_sms": "+65 9123 4567",
   "sender_email": "Sender's email address",
   "sender_ph_email": "security@paypa1-alerts.com",
   "sender_call": "Caller ID (phone number)",
-  "sender_ph_call": "+65 9123 4567, unknown or private",
+  "sender_ph_call": "+65 9123 4567",
   "message_sms": "Message",
   "message_email": "Email message",
   "message_call": "Call transcript",
@@ -197,7 +199,9 @@ const I18N = {
   "c_unverified_business": "Unverified business",
   "s_casino_ad": "Casino promo",
   "s_moneylender_ad": "Moneylender ad",
-  "s_job_scam": "Easy-income offer"
+  "s_job_scam": "Easy-income offer",
+  "sender_hidden": "Number hidden / unknown",
+  "phone_only": "Only phone numbers can be entered here. Tick \"Number hidden / unknown\" if there is no number."
  },
  "zh": {
   "subtitle": "粘贴短信、电子邮件或来电号码，查看哪些地方可疑。原型版本：基于规则的检测。",
@@ -214,12 +218,12 @@ const I18N = {
   "message": "信息／通话文字记录",
   "message_ph": "请在此粘贴信息……",
   "sender_ph": "+65 9123 4567、unknown，或 security@paypa1-alerts.com",
-  "sender_sms": "发送者（电话号码或发送者名称）",
-  "sender_ph_sms": "+65 9123 4567，或 DBS 等名称",
+  "sender_sms": "发送者电话号码",
+  "sender_ph_sms": "+65 9123 4567",
   "sender_email": "发件人电子邮件地址",
   "sender_ph_email": "security@paypa1-alerts.com",
   "sender_call": "来电显示（电话号码）",
-  "sender_ph_call": "+65 9123 4567、unknown 或 private",
+  "sender_ph_call": "+65 9123 4567",
   "message_sms": "信息",
   "message_email": "电子邮件内容",
   "message_call": "通话文字记录",
@@ -308,7 +312,9 @@ const I18N = {
   "c_unverified_business": "来源不明的商家",
   "s_casino_ad": "赌场推广",
   "s_moneylender_ad": "放贷广告",
-  "s_job_scam": "轻松赚钱邀请"
+  "s_job_scam": "轻松赚钱邀请",
+  "sender_hidden": "号码隐藏／未知",
+  "phone_only": "此处只能输入电话号码。如果没有号码，请勾选“号码隐藏／未知”。"
  },
  "ms": {
   "subtitle": "Tampal mesej, e-mel atau ID pemanggil untuk melihat apa yang mencurigakan. Prototaip: pengesanan berasaskan peraturan.",
@@ -325,12 +331,12 @@ const I18N = {
   "message": "Mesej / transkrip",
   "message_ph": "Tampal mesej di sini...",
   "sender_ph": "+65 9123 4567, unknown, atau security@paypa1-alerts.com",
-  "sender_sms": "Penghantar (nombor telefon atau nama penghantar)",
-  "sender_ph_sms": "+65 9123 4567 atau nama seperti DBS",
+  "sender_sms": "Nombor telefon penghantar",
+  "sender_ph_sms": "+65 9123 4567",
   "sender_email": "Alamat e-mel penghantar",
   "sender_ph_email": "security@paypa1-alerts.com",
   "sender_call": "ID pemanggil (nombor telefon)",
-  "sender_ph_call": "+65 9123 4567, unknown atau private",
+  "sender_ph_call": "+65 9123 4567",
   "message_sms": "Mesej",
   "message_email": "Mesej e-mel",
   "message_call": "Transkrip panggilan",
@@ -419,7 +425,9 @@ const I18N = {
   "c_unverified_business": "Perniagaan tidak disahkan",
   "s_casino_ad": "Promosi kasino",
   "s_moneylender_ad": "Iklan pemberi pinjaman",
-  "s_job_scam": "Tawaran pendapatan mudah"
+  "s_job_scam": "Tawaran pendapatan mudah",
+  "sender_hidden": "Nombor disembunyikan / tidak diketahui",
+  "phone_only": "Hanya nombor telefon boleh dimasukkan di sini. Tandakan \"Nombor disembunyikan / tidak diketahui\" jika tiada nombor."
  },
  "ta": {
   "subtitle": "செய்தி, மின்னஞ்சல் அல்லது அழைப்பாளர் ஐடியை ஒட்டினால் எது சந்தேகத்திற்குரியது என்பதைக் காட்டும். முன்மாதிரி: விதி அடிப்படையிலான கண்டறிதல்.",
@@ -436,12 +444,12 @@ const I18N = {
   "message": "செய்தி / எழுத்துப்படி",
   "message_ph": "செய்தியை இங்கே ஒட்டவும்...",
   "sender_ph": "+65 9123 4567, unknown, அல்லது security@paypa1-alerts.com",
-  "sender_sms": "அனுப்புநர் (தொலைபேசி எண் அல்லது அனுப்புநர் பெயர்)",
-  "sender_ph_sms": "+65 9123 4567 அல்லது DBS போன்ற பெயர்",
+  "sender_sms": "அனுப்புநரின் தொலைபேசி எண்",
+  "sender_ph_sms": "+65 9123 4567",
   "sender_email": "அனுப்புநரின் மின்னஞ்சல் முகவரி",
   "sender_ph_email": "security@paypa1-alerts.com",
   "sender_call": "அழைப்பாளர் ஐடி (தொலைபேசி எண்)",
-  "sender_ph_call": "+65 9123 4567, unknown அல்லது private",
+  "sender_ph_call": "+65 9123 4567",
   "message_sms": "செய்தி",
   "message_email": "மின்னஞ்சல் செய்தி",
   "message_call": "அழைப்பு எழுத்துப்படி",
@@ -530,7 +538,9 @@ const I18N = {
   "c_unverified_business": "சரிபார்க்கப்படாத வணிகம்",
   "s_casino_ad": "கேசினோ விளம்பரம்",
   "s_moneylender_ad": "கடன் வழங்குநர் விளம்பரம்",
-  "s_job_scam": "எளிதான வருமான சலுகை"
+  "s_job_scam": "எளிதான வருமான சலுகை",
+  "sender_hidden": "எண் மறைக்கப்பட்டது / தெரியாதது",
+  "phone_only": "இங்கே தொலைபேசி எண்களை மட்டுமே உள்ளிட முடியும். எண் இல்லையென்றால் \"எண் மறைக்கப்பட்டது / தெரியாதது\" என்பதைத் தேர்வுசெய்யவும்."
  }
 };
 const SPEECH_LANG = {en:'en-SG', zh:'zh-CN', ms:'ms-MY', ta:'ta-SG'};
@@ -558,7 +568,7 @@ function buildSampleButtons() {
   $('sampleButtons').innerHTML = SAMPLES.map(s => `<button type="button" data-id="${esc(s.id)}">${esc(t('s_' + s.id))}</button>`).join('');
   $('sampleButtons').querySelectorAll('button').forEach(b => b.onclick = () => {
     const s = SAMPLES.find(x => x.id === b.dataset.id);
-    setChannel(s.channel); $('sender').value = s.sender; $('subject').value = s.subject; setText(s.text);
+    setChannel(s.channel); setSender(s.sender); $('subject').value = s.subject; setText(s.text);
     analyze();   // the server never stores sample messages
   });
 }
@@ -626,12 +636,60 @@ function applyChannel() {
   $('sender').placeholder = channelText('sender_ph');
   $('messageLabel').textContent = channelText('message');
   $('text').placeholder = channelText('message_ph');
+  applySenderMode();
 }
 function setChannel(ch) { $('channel').value = ch; applyChannel(); }
+
+// SMS and phone calls: the sender field takes phone numbers only (digits, a leading +, spaces, - and brackets).
+// A hidden caller ID ("unknown", "private") is a checkbox instead of text, so it still counts as a red flag.
+const HIDDEN_WORDS = /^(unknown|private|blocked|anonymous|no caller id|withheld|unavailable|hidden)$/i;
+function phoneOnly() { return ['sms', 'call'].includes($('channel').value); }
+function cleanPhone(v) {
+  // keep digits, spaces, - and brackets, and one + before the first digit ("+65 ...", "(+65) ...")
+  let out = '', digit = false, plus = false;
+  for (const ch of v) {
+    if (/\d/.test(ch)) { digit = true; out += ch; }
+    else if (ch === '+') { if (!digit && !plus) { plus = true; out += ch; } }
+    else if (/[\-\s()]/.test(ch)) out += ch;
+  }
+  return out.replace(/\s{2,}/g, ' ').trimStart();
+}
+function senderValue() {
+  if (phoneOnly() && $('hiddenSender').checked) return 'unknown';
+  return $('sender').value.trim();
+}
+function setSender(v) {
+  const hidden = HIDDEN_WORDS.test((v || '').trim());
+  $('hiddenSender').checked = phoneOnly() && hidden;
+  $('sender').value = hidden && phoneOnly() ? '' : (v || '');
+  applySenderMode();
+}
+function applySenderMode() {
+  const phone = phoneOnly();
+  $('hiddenSenderField').hidden = !phone;
+  $('sender').type = phone ? 'tel' : 'text';
+  $('sender').inputMode = phone ? 'tel' : 'text';
+  if (phone) {
+    if (/[^\d+\-\s()]/.test($('sender').value)) $('sender').value = cleanPhone($('sender').value);   // e.g. an email address left from the Email channel
+    $('sender').disabled = $('hiddenSender').checked;
+  } else {
+    $('hiddenSender').checked = false; $('sender').disabled = false;
+  }
+  $('senderNote').hidden = true;
+}
+$('sender').addEventListener('input', () => {
+  if (!phoneOnly()) return;
+  const before = $('sender').value, after = cleanPhone(before);
+  if (after !== before) {
+    $('sender').value = after;
+    $('senderNote').textContent = t('phone_only'); $('senderNote').hidden = false;
+  } else $('senderNote').hidden = true;
+});
+$('hiddenSender').addEventListener('change', () => { if ($('hiddenSender').checked) $('sender').value = ''; applySenderMode(); });
 function currentBody() {
   // a hidden subject (left over from an email) is not sent
   const subject = $('subjectField').hidden ? '' : $('subject').value;
-  return {channel:$('channel').value, sender:$('sender').value, subject, text:$('text').value};
+  return {channel:$('channel').value, sender:senderValue(), subject, text:$('text').value};
 }
 async function postAnalyze(body, save, extra) {
   const r = await fetch('/api/analyze', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({...body, ...(extra||{}), lang:LANG, save})});
@@ -656,12 +714,12 @@ $('audio').onchange = async () => {
   busy = true; refreshGo();
   try {
     const fd = new FormData();
-    fd.append('file', f); fd.append('sender', $('sender').value); fd.append('channel', 'call'); fd.append('lang', LANG); fd.append('language', spokenLang());
+    fd.append('file', f); fd.append('sender', senderValue()); fd.append('channel', 'call'); fd.append('lang', LANG); fd.append('language', spokenLang());
     const r = await fetch('/api/analyze-audio', {method:'POST', body:fd});
     const d = await r.json();
     if (!r.ok) throw new Error(d.detail || ('Server error ' + r.status));
     setText(d.transcript); setChannel('call');
-    lastReq = {channel:'call', sender:$('sender').value, subject:'', text:d.transcript};
+    lastReq = {channel:'call', sender:senderValue(), subject:'', text:d.transcript};
     render(d, d.transcript);
     setStatusKey('transcribed', {name:f.name});
   } catch(e) { setStatusRaw(t('upload_failed') + ': ' + e.message); }
