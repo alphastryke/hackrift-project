@@ -1,9 +1,11 @@
 """Tests for the message-level detector in app/detector.py."""
 import pytest
 
-from app.detector import analyze, combine
+from app.detector import analyze, combine, tier_for
 
-LABELS = ["low_risk", "suspicious", "likely_scam"]
+# Risk tiers from lowest to highest. "label" can also be a content class (spam, harmful),
+# so ordering checks use "tier".
+TIERS = ["low_risk", "caution", "suspicious", "likely_scam"]
 
 
 def categories(result):
@@ -16,7 +18,8 @@ def categories(result):
 
 def test_result_has_expected_keys():
     result = analyze("hello")
-    assert set(result) == {"score", "label", "flags", "urls", "phones", "advice"}
+    assert set(result) == {"score", "label", "tier", "flags", "urls", "phones", "warnings", "topics",
+                           "promo_hits", "advice_ids", "advice"}
 
 
 def test_flag_has_expected_keys():
@@ -45,13 +48,22 @@ def test_combine(weights, expected):
 
 @pytest.mark.parametrize("text, score, label", [
     ("Dear customer, hello", 10, "low_risk"),          # 0.10
-    ("We may take legal action.", 35, "suspicious"),   # 0.35 -> lower bound of suspicious
-    ("Buy a gift card and do not tell anyone.", 65, "likely_scam"),  # 1 - 0.5*0.7 = 0.65
+    ("We may take legal action.", 35, "caution"),      # 0.35
+    ("Buy a gift card and do not tell anyone.", 65, "suspicious"),  # 1 - 0.5*0.7 = 0.65
 ])
 def test_label_thresholds(text, score, label):
     result = analyze(text)
     assert result["score"] == score
     assert result["label"] == label
+    assert result["tier"] == label
+
+
+@pytest.mark.parametrize("score, tier", [
+    (0, "low_risk"), (24, "low_risk"), (25, "caution"), (49, "caution"),
+    (50, "suspicious"), (74, "suspicious"), (75, "likely_scam"), (100, "likely_scam"),
+])
+def test_tier_boundaries(score, tier):
+    assert tier_for(score) == tier
 
 
 def test_flags_sorted_by_weight_descending():
@@ -84,7 +96,7 @@ def test_subject_is_scanned():
     ("This is the bank fraud team", "impersonation"),
     ("Keep this confidential", "secrecy"),
     ("Your package is on hold", "delivery"),
-    ("Earn $500 per day from home", "romance_job"),
+    ("Earn $500 per day from home", "too_good"),
     ("Please stay on the line", "call_script"),
     ("Dear customer", "generic_greeting"),
 ])
@@ -141,14 +153,10 @@ def test_callback_flag_needs_alarming_context():
 # Sender handling
 # ---------------------------------------------------------------------------
 
-@pytest.mark.parametrize("channel", ["sms", "call"])
-def test_missing_sender_flagged_for_sms_and_call(channel):
-    assert "caller_id" in categories(analyze("hi", channel=channel))
-
-
-@pytest.mark.parametrize("channel", ["message", "email"])
-def test_missing_sender_not_flagged_for_other_channels(channel):
-    assert "caller_id" not in categories(analyze("hi", channel=channel))
+@pytest.mark.parametrize("channel", ["message", "email", "sms", "call"])
+def test_missing_sender_is_not_flagged(channel):
+    # The sender field is optional, so leaving it empty is not evidence about the message.
+    assert analyze("hi", channel=channel)["flags"] == []
 
 
 def test_phone_sender_is_checked():
@@ -176,7 +184,7 @@ def test_advice_matches_flag_categories():
     assert "Do not click the links" in advice
     assert "Never share passwords" in advice
     assert "gift cards" in advice
-    assert "Report it" in advice
+    assert "ScamShield helpline 1799" in advice
 
 
 # ---------------------------------------------------------------------------
@@ -194,22 +202,25 @@ SCAMS = [
     ("usps_redelivery",
      "USPS: Your package is on hold due to unpaid postage. Pay the redelivery fee at usps-redeliver.top",
      "", "message", "likely_scam"),
-    ("bank_otp",
+    ("bank_otp",   # scores 69: "suspicious" since likely_scam starts at 75
      "Hi, this is your bank fraud team. Read me the verification code we just sent to stop the transfer.",
-     "", "call", "likely_scam"),
+     "", "call", "suspicious"),
     ("prize",
      "Congratulations! You've won a free iPhone. Claim your prize at bit.ly/3xYz now!!!",
      "", "message", "suspicious"),
     ("one_ring_sms",
      "Final notice: your account will be locked. Call us back now.",
      "+1 809 555 0101", "sms", "likely_scam"),
-    ("fake_paypal_email",
+    ("fake_paypal_email",   # scores 70: "suspicious" since likely_scam starts at 75
      "Dear customer, confirm your account to avoid suspension.",
-     "PayPal Support <paypal.help@gmail.com>", "email", "likely_scam"),
+     "PayPal Support <paypal.help@gmail.com>", "email", "suspicious"),
+    ("account_is_locked",   # was a known miss; the threat rule now covers "account is locked"
+     "Final notice: your account is locked. Call us back now.",
+     "+1 809 555 0101", "sms", "likely_scam"),
 ]
 
 LEGIT = [
-    ("lunch", "Hey, are we still on for lunch tomorrow at 12?", "+1 415 555 0142", "sms"),
+    ("lunch", "Hey, are we still on for lunch tomorrow at 12?", "+65 9123 4567", "sms"),
     ("amazon_shipped", "Your Amazon order has shipped. Track it at https://www.amazon.com/orders", "", "message"),
     ("typo_file_names", "I renamed the file to config.py and updated notes.md", "", "message"),
     ("ticket_resolved", "Thanks for contacting customer support. Your ticket #4412 has been resolved.", "", "message"),
@@ -221,7 +232,7 @@ LEGIT = [
 @pytest.mark.parametrize("_id, text, sender, channel, minimum", SCAMS, ids=[s[0] for s in SCAMS])
 def test_scam_corpus(_id, text, sender, channel, minimum):
     result = analyze(text, sender=sender, channel=channel)
-    assert LABELS.index(result["label"]) >= LABELS.index(minimum), result
+    assert TIERS.index(result["tier"]) >= TIERS.index(minimum), result
 
 
 @pytest.mark.parametrize("_id, text, sender, channel", LEGIT, ids=[s[0] for s in LEGIT])
@@ -254,8 +265,6 @@ def test_known_false_positives(_id, text):
 
 # Known misses: scams that score lower than they should.
 KNOWN_FALSE_NEGATIVES = [
-    # the threat rule matches "account will be locked" but not "account is locked"
-    ("account_is_locked", "Final notice: your account is locked. Call us back now.", "+1 809 555 0101", "sms"),
     # each rule counts only its first match, so "won a free iPhone" adds nothing after "Congratulations"
     ("prize_undercounted", "Congratulations! You've won a free iPhone. Claim your prize at bit.ly/3xYz now!!!", "", "message"),
 ]

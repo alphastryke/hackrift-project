@@ -4,3 +4,5 @@ __pycache__/
 scamshield.db
 *.db
 .scamshield_salt
+.coverage
+.pytest_cache/
