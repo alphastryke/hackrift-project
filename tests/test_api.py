@@ -268,3 +268,11 @@ def test_ai_result_is_stored_with_ai_score(client, fake_ai, saved):
     fake_ai({"score": 90})
     client.post("/api/analyze", json={"text": "a real message about lunch"})
     assert (saved[0]["result"]["engine"], saved[0]["result"]["score"]) == ("ai", 90)
+
+
+def test_samples_endpoint_lists_the_demo_buttons(client):
+    ids = [s["id"] for s in client.get("/api/samples").json()]
+    assert ids == ["bank_sms", "phishing_email", "delivery_fee", "prize_call", "legit", "vape_ad", "fake_goods",
+                   "moneylender_ad", "job_scam", "casino_ad", "gov_payout", "wrong_number", "call_locked"]
+    labels = open("static/index.html", encoding="utf-8").read()
+    assert all(f'"s_{i}"' in labels for i in ids)   # every button has a label
