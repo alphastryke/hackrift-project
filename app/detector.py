@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass, asdict
 from urllib.parse import urlparse
 
-DETECTOR_VERSION = "rules-5.1"
+DETECTOR_VERSION = "rules-6.0"
 
 # Four risk tiers: (minimum score, label). Spam and harmful are content classes that can
 # override the tier name (see analyze()), but the score always maps to a tier.
@@ -64,21 +64,27 @@ TEXT_RULES = [
     ("urgency", 0.2, "Creates artificial urgency",
      r"\b(urgent(ly)?|immediately|act now|within \d+ (hours?|minutes?)|last warning|final notice|expires? (today|soon)|right away|asap|limited time)\b"),
     ("threat", 0.35, "Threatens account closure, arrest or legal action",
-     r"\b(account (will be )?(suspended|closed|locked|terminated|disabled)|legal action|arrest(ed)?|warrant|lawsuit|deactivat(ed|ion)|unauthori[sz]ed (access|activity|login))\b"),
+     r"\b(account (will be )?(suspended|closed|locked|terminated|disabled)|legal action|arrest(ed)?|warrant|lawsuit|deactivat(ed|ion)|unauthori[sz]ed (access|activity|login)|(your|the) (bank |credit |debit |paynow |singpass |cpf )?(account|card)s? (has|have|had|is|was|are|were|will be|is being) (been )?(locked|frozen|blocked|suspended|restricted|deactivated|compromised|disabled|closed|terminated)|(your|the) (mobile |phone )?(number|sim|line)s? (will be|is being|has been|is) (disconnected|suspended|terminated|blocked|deactivated|cancelled)|(involved|implicated|linked) (in|to|with) (a |an )?(criminal|money laundering|fraud|illegal)( case| investigation| activities)?|public security bureau|cooperate with (the |our |this )?(investigation|police|officers?|authorities)|(identity|passport|nric|ic|bank account|sim card|phone number|mobile number) (has|have|had) been (used|misused|compromised|involved|linked|blacklisted)|illegal (items|goods|drugs|activities) (under|in|with) your name|money laundering|criminal case|(containing|contains|with) (illegal|prohibited|banned|suspicious) (items|goods|drugs|substances|documents))\b"),
     ("credentials", 0.45, "Asks for sensitive credentials or personal data",
-     r"\b(password|passcode|otp|one[- ]time (code|password)|verification code|pin number|\bpin\b|ssn|social security|card number|cvv|security code|bank details|routing number|seed phrase|recovery phrase)\b"),
+     r"\b(password|passcode|otp|one[- ]time (code|password)|verification code|pin number|\bpin\b|ssn|social security|card number|cvv|security code|bank details|routing number|seed phrase|recovery phrase|(tell|give|read|share|send|provide|confirm) (me |us )?(out )?(the |your |that )?(otp|code|pin|password|passcode|nric|ic number|card number|cvv|singpass)|read (it )?(out|back))\b"),
     ("action", 0.25, "Pushes you to click, verify or confirm",
      r"\b(click (here|the link|below)|verify your (account|identity|details)|confirm your (account|identity|details|payment)|update your (payment|billing|account)|log ?in to (verify|confirm|secure))\b"),
     ("payment", 0.5, "Requests unusual payment (gift cards, crypto, wire)",
-     r"\b(gift ?cards?|itunes card|google play card|steam card|bitcoin|btc|crypto(currency)?|usdt|western union|moneygram|wire transfer|bank transfer|zelle|cash ?app)\b"),
+     r"\b(gift ?cards?|itunes card|google play card|steam card|bitcoin|btc|crypto(currency)?|usdt|western union|moneygram|wire transfer|bank transfer|zelle|cash ?app|(safe|secure|designated|verification|holding|temporary|government) account|transfer (all )?(of )?(your )?(savings|funds|money|deposits?)|(processing|admin|handling|clearance|release|insurance) fee|pay (a )?(deposit|fee|tax|charges?) first|(deposit|payment) first|freeze your (accounts?|assets|funds))\b"),
+    ("payment", 0.65, "Demands payment to unlock, restore or release an account, card or service",
+     r"(?<!\w)((pay|transfer|send|deposit|remit) (?!(you|me|him|her|them|us|my)\b).{0,40}\d.{0,50}(to|before|so) (we can |you can |i can )?(unlock|unfreeze|reactivate|restore|release|reopen|re-?enable|activate)"
+     r"|(unlock|unfreeze|reactivate|restore|release|reopen|re-?enable) (it|your \w+|the \w+|this)?.{0,30}(fee|payment|deposit|fine|charges?)"
+     r"|(fee|payment|deposit|fine|charges?) (is |are )?(required|needed|due|to be paid)?.{0,20}(to|for|before) (unlock|unfreeze|reactivate|restore|release|reopen))(?!\w)"),
+    ("call_script", 0.5, "Asks you to install remote-access software so someone can control your device",
+     r"(?<!\w)((install|download|open|run|start) (anydesk|any desk|teamviewer|team viewer|quick ?support|ultraviewer|ammyy|rustdesk|remote (access|desktop|support))|your (computer|laptop|device|phone) (has|have) (a )?(virus|malware|trojan)|virus on your)(?!\w)"),
     ("prize", 0.4, "Prize, lottery or free-money lure",
      r"\b(you(('ve| have)? (won|been selected))|congratulations|lottery|jackpot|claim your (prize|reward|gift)|free (gift|iphone|money)|cash prize|inheritance|unclaimed (funds|package))\b"),
     ("impersonation", 0.2, "Claims to be an authority or company",
-     r"\b(bank (security|fraud)( team| department)?|tax (office|authority)|customer (support|care)|security team|tech support|microsoft support|government|police|irs|social security administration|hr department|ceo)\b"),
+     r"\b(bank (security|fraud)( team| department)?|tax (office|authority)|customer (support|care)|security team|tech support|microsoft support|government|police|irs|social security administration|hr department|ceo|(i'?m|i am|this is) (calling )?(from|with) (your |the )?(bank|police|ministry|customs|court|singtel|starhub|m1|dbs|ocbc|uob|maybank|citibank|hsbc|standard chartered|dhl|fedex|lazada|shopee|amazon|microsoft|apple|ica|iras|cpf|mom|lta|moh|hdb))\b"),
     ("secrecy", 0.3, "Asks you to keep it secret or not tell anyone",
      r"\b(do not (tell|share|inform)|keep (this|it) (confidential|secret|private)|don'?t tell anyone)\b"),
     ("delivery", 0.25, "Unexpected delivery / customs fee notice",
-     r"\b(package (is )?(on hold|held|undeliverable)|delivery (failed|attempt)|customs fee|redelivery|shipping fee|unpaid (postage|fee))\b"),
+     r"\b(package (is )?(on hold|held|undeliverable)|delivery (failed|attempt)|customs fee|redelivery|shipping fee|unpaid (postage|fee)|parcel .{0,50}(illegal|drugs|passports?|fake|suspicious|seized)|(package|parcel|shipment) (contains|has been (seized|intercepted|detained))|customs (officer|department))\b"),
     ("too_good", 0.25, "Easy-money or no-experience job wording",
      r"(?<!\w)(work (from home|online) .{0,60}(earn|income|pay|commission|salary|\$)|no experience (needed|required)|easy money|high[- ]paying|(daily|weekly) (income|pay|salary|payout)|(just|only) \d+ ?(mins?|minutes|hours?) (a|per|each) day|(click|like|rate|review|task)s? (and|&|to) earn|pay (you )?(per|for each) (like|click|task|review))(?!\w)"),
     ("too_good", 0.35, "Promises guaranteed or impossible investment returns",
@@ -88,7 +94,7 @@ TEXT_RULES = [
     ("too_good", 0.3, "Promises guaranteed loan approval with no fees or checks",
      r"(?<!\w)(no deposit|no (upfront|advance|admin|processing) fees?|no fees?|no (credit )?checks?|no documents? (needed|required)|no guarantor|(100%|guaranteed|instant|fast|quick|easy) approval|approval (in|within) \d+ ?(mins?|minutes|hours?|hrs?)|approved (in|within) \d+ ?(mins?|minutes|hours?)|bank (not|didn'?t|doesn'?t|won'?t|rejected?) approv(e|ed)|rejected by (the )?bank|(only|from|as low as|just) (interest )?rate ?\d|(interest|rates?) (from|as low as|only) ?\d)(?!\w)"),
     ("call_script", 0.3, "Typical scam-call phrasing",
-     r"\b(stay on the line|do not hang up|don'?t hang up|this is (the )?(irs|fbi|social security|microsoft|amazon|your bank)|your (social security number|ssn) (has been|is) (suspended|compromised|linked)|(computer|device|account) (has been|is) (infected|hacked|compromised)|remote access|install (anydesk|teamviewer|quicksupport)|press (1|one|9|nine) to|speak (to|with) an? (agent|officer|representative)|read (me|us) the (code|numbers))\b"),
+     r"\b(stay on the line|do not hang up|don'?t hang up|this is (the )?(irs|fbi|social security|microsoft|amazon|your bank)|your (social security number|ssn) (has been|is) (suspended|compromised|linked)|(computer|device|account) (has been|is) (infected|hacked|compromised)|remote access|install (anydesk|teamviewer|quicksupport)|press (1|one|9|nine) to|speak (to|with) an? (agent|officer|representative)|read (me|us) the (code|numbers)|speak (to|with) (a|an|our) (officer|agent|representative|customer service)|(officer|agent) will (assist|help|call)|guaranteed (investment|profit)|\d{2,3}(\.\d+)?% (a|per|every) (day|week|month))\b"),
     ("generic_greeting", 0.1, "Generic greeting instead of your name",
      r"\b(dear (customer|user|client|member|sir|madam|account holder|valued))\b"),
 ]
@@ -176,10 +182,10 @@ OBFUSCATED_RE = re.compile(r"\b[A-Za-z]+(?:[01345][A-Za-z]{2,}|[@$][A-Za-z]+)\b"
 # ---------------------------------------------------------------------------
 ML_TEXT = {
     "urgency": r"紧急|立即|马上|尽快|限时|最后通知|小时内|segera|serta-merta|amaran terakhir|dalam masa \d+ jam|tamat tempoh|உடனடியாக|உடனே|அவசரம்|கடைசி எச்சரிக்கை",
-    "threat": r"账户(已)?被?(冻结|封|停用|暂停|锁定)|被冻结|逮捕|法律(行动|责任)|通缉|涉嫌洗钱|涉嫌诈骗|akaun (anda )?(telah )?(digantung|dibekukan|ditutup|disekat)|tindakan undang-undang|waran tangkap|ditangkap|கணக்கு (முடக்க|தடை)|கைது|சட்ட நடவடிக்கை|வாரண்ட்",
+    "threat": r"账户(已)?被?(冻结|封|停用|暂停|锁定)|被冻结|逮捕|法律(行动|责任)|通缉|涉嫌洗钱|涉嫌诈骗|akaun( bank)?( anda)? (telah )?(digantung|dibekukan|ditutup|disekat|dikunci)|tindakan undang-undang|waran tangkap|ditangkap|கணக்கு (முடக்க|தடை)|கைது|சட்ட நடவடிக்கை|வாரண்ட்",
     "credentials": r"密码|验证码|一次性密码|动态密码|银行卡号|卡号|安全码|身份证号|PIN码|kata laluan|kod otp|nombor kad|nombor pin|kod pengesahan|butiran bank|kod keselamatan|கடவுச்சொல்|பின் எண்|அட்டை எண்|சரிபார்ப்பு குறியீடு",
     "action": r"点击(链接|此链接|下方|以下)|请验证|立即验证|确认您的|更新您的(账户|资料|付款)|登录(验证|确认)|klik (pautan|link)|sila sahkan|sahkan (akaun|identiti)|kemas kini (akaun|maklumat)|log masuk untuk|இணைப்பை(க்)? கிளிக்|இங்கே கிளிக்|சரிபார்க்க|உறுதிப்படுத்த",
-    "payment": r"礼品卡|点卡|比特币|加密货币|虚拟货币|转账|汇款|西联|usdt|保证金|kad hadiah|bitcoin|kripto|pindahan wang|pemindahan wang|western union|wang pendahuluan|yuran (pendahuluan|pemprosesan)|பரிசு அட்டை|பிட்காயின்|பணப் ?பரிமாற்ற|பணம் அனுப்ப",
+    "payment": r"(支付|缴纳|交|付|转)[^，。,.]{0,12}(元|块|钱|费用|\d)[^，。,.]{0,8}(解锁|解冻|恢复|激活|解除)|(解锁|解冻|恢复|激活)[^，。,.]{0,10}(费|款|金)|bayar[^.,]{0,40}(buka|membuka) (semula |kunci )?(akaun|kad)|礼品卡|点卡|比特币|加密货币|虚拟货币|转账|汇款|西联|usdt|保证金|kad hadiah|bitcoin|kripto|pindahan wang|pemindahan wang|western union|wang pendahuluan|yuran (pendahuluan|pemprosesan)|பரிசு அட்டை|பிட்காயின்|பணப் ?பரிமாற்ற|பணம் அனுப்ப",
     "prize": r"恭喜(您)?中奖|中奖|获奖|幸运(用户|抽奖)|领取(奖品|奖金)|免费(领取|赠送)|tahniah|anda (telah )?menang|memenangi|hadiah wang tunai|tuntut hadiah|cabutan bertuah|loteri|வாழ்த்துகள்|பரிசு வென்|பரிசு விழுந்|லாட்டரி|இலவச பரிசு",
     "impersonation": r"银行(客服|安全部门)|警方|警察|金融管理局|税务局|iras|移民局|客服中心|法院|pihak bank|polis|bank negara|pejabat cukai|khidmat pelanggan|mahkamah|imigresen|வங்கி (பாதுகாப்பு|அதிகாரி)|காவல்துறை|போலீஸ்|வரி அதிகாரி|வாடிக்கையாளர் சேவை",
     "secrecy": r"不要(告诉|告知)(任何人|别人)|请保密|切勿(透露|告诉)|jangan (beritahu|bagitahu) (sesiapa|orang lain)|rahsiakan|யாரிடமும் சொல்ல வேண்டாம்|ரகசியமாக",
@@ -391,6 +397,30 @@ def _unleet(t: str) -> str:
     return t.replace("\x00", "@")
 
 
+_NUM_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+              "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90}
+
+
+def _spoken(t: str) -> str:
+    """Speech-to-text writes numbers as words ("thirty percent", "fifty thousand dollars"); turn them into digits."""
+    t = re.sub(r"(?i)\b(\d+(?:\.\d+)?)\s*per ?cent\b", r"\1%", t)
+    words = "|".join(_NUM_WORDS)
+    t = re.sub(rf"(?i)\b({words}|hundred)\s+per ?cent\b", lambda m: f"{_NUM_WORDS.get(m.group(1).lower(), 100)}%", t)
+    return re.sub(rf"(?i)\b({words})\s+(thousand|hundred)\b",
+                  lambda m: str(_NUM_WORDS[m.group(1).lower()]) + ("000" if m.group(2).lower() == "thousand" else "00"), t)
+
+
+def _simplify(t: str) -> str:
+    """Whisper often writes Mandarin in Traditional characters; the keyword lists are Simplified."""
+    if not re.search(r"[\u4e00-\u9fff]", t):
+        return t
+    try:
+        import zhconv
+        return zhconv.convert(t, "zh-hans")
+    except Exception:  # package missing: keep the text as it is
+        return t
+
+
 def _has_topic(text: str, topic: str) -> bool:
     return any(re.search(pat, text, re.I) for tp, _w, pat in TOPIC_RULES + ML_TOPIC_RULES if tp == topic)
 
@@ -580,7 +610,7 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
     full = f"{subject}\n{text}".strip()
     raw_full = full
     spaced = _spaced(full)
-    variant = _unleet(spaced)
+    variant = _simplify(_spoken(_unleet(spaced)))
     if variant != full:
         full = f"{full}\n{variant}"     # let every text rule also read the un-glued, un-leeted version
     text_for_phones = _spaced(text)
