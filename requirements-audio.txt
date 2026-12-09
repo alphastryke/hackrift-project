@@ -1,4 +1,9 @@
-# Optional: speech-to-text for uploaded recordings.
-# Needs Python 3.9-3.13 (onnxruntime has no wheels for newer versions yet).
+# Optional: speech-to-text for uploaded recordings and server-side listening.
+# Do not install faster-whisper with pip directly on new Python versions: use  python -m app.install_audio
 -r requirements.txt
-faster-whisper>=1.0
+ctranslate2
+tokenizers
+huggingface-hub
+av
+tqdm
+numpy

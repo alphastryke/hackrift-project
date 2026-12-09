@@ -105,9 +105,15 @@ def test_phone_flagged(number, reason):
     assert reason in reasons(analyze_phone(number))
 
 
-@pytest.mark.parametrize("number", ["+1 415 555 0142", "+44 20 7946 0958"])
+@pytest.mark.parametrize("number", ["+65 9123 4567", "91234567", "+65 6123 4567", "8123-4567"])
 def test_phone_clean(number):
     assert analyze_phone(number) == []
+
+
+@pytest.mark.parametrize("number", ["+1 415 555 0142", "+44 20 7946 0958", "+852 9793 0452"])
+def test_overseas_number_flagged(number):
+    # The app is set up for Singapore: any non +65 number is flagged as overseas, and nothing else.
+    assert reasons(analyze_phone(number)) == "Overseas number (not a Singapore +65 number)"
 
 
 def test_phone_label_used_in_reason():

@@ -64,7 +64,8 @@ def test_analyze_scam(client):
     assert r.status_code == 200
     body = r.json()
     assert body["label"] == "likely_scam"
-    assert set(body) == {"score", "label", "flags", "urls", "phones", "advice"}
+    assert set(body) == {"score", "label", "tier", "flags", "urls", "phones", "warnings", "topics",
+                         "promo_hits", "advice_ids", "advice"}
 
 
 @pytest.mark.parametrize("payload", [
@@ -133,6 +134,7 @@ def test_audio_result_matches_detector(client, fake_transcript):
     fake_transcript(text)
     body = upload(client, sender="+1 809 555 0101").json()
     assert body.pop("transcript") == text
+    assert body.pop("language") == "en"
     assert body == analyze(text, "+1 809 555 0101", "", "call")
 
 
@@ -201,14 +203,38 @@ def test_audio_no_speech(client, fake_transcript):
     assert "No speech" in r.json()["detail"]
 
 
-def test_audio_invalid_channel_falls_back_to_call(client, fake_transcript):
-    fake_transcript("hello")
-    # With no sender, the "call" channel adds a missing caller ID flag.
-    flags = upload(client, channel="fax").json()["flags"]
-    assert any(f["category"] == "caller_id" for f in flags)
+@pytest.fixture
+def saved(monkeypatch):
+    """Capture what the endpoints store instead of writing to the database."""
+    rows = []
+    monkeypatch.setattr(main.db, "save_analysis", lambda **kwargs: rows.append(kwargs))
+    return rows
 
 
-def test_audio_email_channel_has_no_caller_id_flag(client, fake_transcript):
+def test_audio_invalid_channel_falls_back_to_call(client, fake_transcript, saved):
     fake_transcript("hello")
-    flags = upload(client, channel="email").json()["flags"]
-    assert not any(f["category"] == "caller_id" for f in flags)
+    assert upload(client, channel="fax").status_code == 200
+    assert saved[0]["channel"] == "call"
+    assert saved[0]["source"] == "audio_upload"
+
+
+def test_audio_email_channel_is_kept(client, fake_transcript, saved):
+    fake_transcript("hello")
+    assert upload(client, channel="email").status_code == 200
+    assert saved[0]["channel"] == "email"
+
+
+def test_missing_sender_adds_no_flag_for_calls(client, fake_transcript):
+    # The sender field is optional, so leaving it empty is not a red flag.
+    fake_transcript("hello")
+    assert upload(client).json()["flags"] == []
+
+
+def test_analyze_does_not_store_empty_or_sample_messages(client, saved):
+    from app.samples import SAMPLES
+    client.post("/api/analyze", json={"text": "   ", "subject": "Only a subject"})
+    client.post("/api/analyze", json={"text": SAMPLES[0]["text"]})
+    client.post("/api/analyze", json={"text": "a real message about lunch", "save": False})
+    assert saved == []
+    client.post("/api/analyze", json={"text": "a real message about lunch"})
+    assert [row["text"] for row in saved] == ["a real message about lunch"]
