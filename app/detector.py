@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass, asdict
 from urllib.parse import urlparse
 
-DETECTOR_VERSION = "rules-3.0"
+DETECTOR_VERSION = "rules-3.1"
 
 # Four risk tiers: (minimum score, label). Spam and harmful are content classes that can
 # override the tier name (see analyze()), but the score always maps to a tier.
@@ -61,7 +61,7 @@ CALLBACK_SCAM_PREFIXES = ("+1809", "+1829", "+1849", "+1284", "+1876", "+1473", 
 
 TEXT_RULES = [
     # (category, weight, reason, regex)
-    ("urgency", 0.25, "Creates artificial urgency",
+    ("urgency", 0.2, "Creates artificial urgency",
      r"\b(urgent(ly)?|immediately|act now|within \d+ (hours?|minutes?)|last warning|final notice|expires? (today|soon)|right away|asap|limited time)\b"),
     ("threat", 0.35, "Threatens account closure, arrest or legal action",
      r"\b(account (will be )?(suspended|closed|locked|terminated|disabled)|legal action|arrest(ed)?|warrant|lawsuit|deactivat(ed|ion)|unauthori[sz]ed (access|activity|login))\b"),
@@ -79,8 +79,12 @@ TEXT_RULES = [
      r"\b(do not (tell|share|inform)|keep (this|it) (confidential|secret|private)|don'?t tell anyone)\b"),
     ("delivery", 0.25, "Unexpected delivery / customs fee notice",
      r"\b(package (is )?(on hold|held|undeliverable)|delivery (failed|attempt)|customs fee|redelivery|shipping fee|unpaid (postage|fee))\b"),
-    ("romance_job", 0.3, "Too-good-to-be-true job or investment offer",
-     r"\b(work from home|earn \$?\d+[\d,]* (per|a) (day|week|hour)|guaranteed returns?|double your (money|investment)|risk[- ]free|investment opportunity|no experience needed)\b"),
+    ("too_good", 0.25, "Easy-money or no-experience job wording",
+     r"(?<!\w)(work (from home|online) .{0,60}(earn|income|pay|commission|salary|\$)|no experience (needed|required)|easy money|high[- ]paying|(daily|weekly) (income|pay|salary|payout)|(just|only) \d+ ?(mins?|minutes|hours?) (a|per|each) day|(click|like|rate|review|task)s? (and|&|to) earn|pay (you )?(per|for each) (like|click|task|review))(?!\w)"),
+    ("too_good", 0.35, "Promises guaranteed or impossible investment returns",
+     r"(?<!\w)(guaranteed (returns?|profits?|income|payouts?)|\d{1,3}(\.\d+)?% (daily|weekly|monthly|per (day|week|month)|a (day|week|month)) (returns?|profits?|interest|roi)|returns? of \d{2,}% (daily|weekly|monthly|per|in)|double your (money|investment)|risk[- ]free (investment|returns?|profits?|income)|no risk (investment|of loss)|100% (safe|profit|guarantee(d)?|win)|get rich|financial freedom|passive income|insider (tips?|info)|(profit|returns?) (in|within) \d+ ?(hours?|days?)|investment opportunity|(crypto|forex) (signals?|doubling|robot|bot)|trading (bot|signals?))(?!\w)"),
+    ("too_good", 0.3, "Promises guaranteed loan approval with no fees or checks",
+     r"(?<!\w)(no deposit|no (upfront|advance|admin|processing) fees?|no fees?|no (credit )?checks?|no documents? (needed|required)|no guarantor|(100%|guaranteed|instant|fast|quick|easy) approval|approval (in|within) \d+ ?(mins?|minutes|hours?|hrs?)|approved (in|within) \d+ ?(mins?|minutes|hours?)|bank (not|didn'?t|doesn'?t|won'?t|rejected?) approv(e|ed)|rejected by (the )?bank|(only|from|as low as|just) (interest )?rate ?\d|(interest|rates?) (from|as low as|only) ?\d)(?!\w)"),
     ("call_script", 0.3, "Typical scam-call phrasing",
      r"\b(stay on the line|do not hang up|don'?t hang up|this is (the )?(irs|fbi|social security|microsoft|amazon|your bank)|your (social security number|ssn) (has been|is) (suspended|compromised|linked)|(computer|device|account) (has been|is) (infected|hacked|compromised)|remote access|install (anydesk|teamviewer|quicksupport)|press (1|one|9|nine) to|speak (to|with) an? (agent|officer|representative)|read (me|us) the (code|numbers))\b"),
     ("generic_greeting", 0.1, "Generic greeting instead of your name",
@@ -96,7 +100,7 @@ TOPIC_RULES = [
     ("gambling", 0.2,
      r"\b(casino|live casino|sports ?book|betting (tips?|sites?|odds|agent|account)|online bet(s|ting)?|place (a|your) bets?|gambl(e|ing|er)s?|slot machines?|slots?|poker|roulette|blackjack|baccarat|bookmaker|bookie|wager(s|ing)?|parlays?|fixed matches|sure (bets?|wins?)|bet365|1xbet|horse rac(e|ing)|racing account|4d|toto|togel|live dealer)\b|(?-i:\b[A-Z]{2,}(?: [A-Z]{2,})* BET\b)"),
     ("lending", 0.2,
-     r"\b(payday loans?|instant loans?|quick loans?|easy loans?|bad credit loans?|loan sharks?|no credit check|guaranteed (loan )?approval|pre-?approved (loan|credit)|cash advance|money ?lenders?|advance fee|processing fee (for|to) (your )?loan|loan (without|no) (collateral|documents?)|need (quick |fast |extra |urgent )?cash|(fast|quick|instant|easy|urgent) cash|cash (service|loans?|advance)|loans? (service|offer)|\\d[\\d,]*\\s*[x×]\\s*\\d{1,3}\\s*(mths?|mos?|months?)|loans? up to \$?\d[\d,]*|(business|personal|fast|instant|quick|easy|cash|urgent) loans?)\b"),
+     r"\b(payday loans?|instant loans?|quick loans?|easy loans?|bad credit loans?|loan sharks?|no credit check|guaranteed (loan )?approval|pre-?approved (loan|credit)|cash advance|money ?lenders?|advance fee|processing fee (for|to) (your )?loan|loan (without|no) (collateral|documents?)|need (quick |fast |extra |urgent )?cash|(fast|quick|instant|easy|urgent) cash|cash (service|loans?|advance)|loans? (service|offer)|money ?lenders?|licen[sc]e(d)? ?lenders?|approval (in|within) \\d+ ?(mins?|minutes|hours?)|bank (not|didn'?t|doesn'?t) approv(e|ed)|\\d+k ?[-–] ?\\d+k ?(sgd|\\$)?|\\d[\\d,]*\\s*[x×]\\s*\\d{1,3}\\s*(mths?|mos?|months?)|loans? up to \$?\d[\d,]*|(business|personal|fast|instant|quick|easy|cash|urgent) loans?)\b"),
     ("illegal", 0.25,   # illegal goods: a mention is low, selling language raises it
      r"\b(cocaine|heroin|meth(amphetamine)?|fentanyl|mdma|ecstasy pills?|cannabis|marijuana|weed|thc|delta-?8|buy (drugs|cocaine|heroin)|counterfeit|fake (ids?|passports?|documents?|licen[sc]es?|currency|money|diplomas?)|unlicensed (firearms?|guns?)|buy (a )?(gun|firearm|weapon)s?|ghost guns?)\b"),
     ("illegal", 0.5,    # crime services are serious on their own
@@ -147,6 +151,7 @@ PROMO_RULES = [
     r"\bfast\s*(\||&|and|,)?\s*easy\b",
     r"\b\d[\d,]*\s*[x×]\s*\d{1,3}\s*(mths?|mos?|months?)\b",        # repayment table: "3k 268 x12mth"
     r"\b(fast|quick|instant|easy) cash\b",
+    r"\b(only|from|as low as|just) (interest )?rate ?\d",
     r"\b(reply|text) stop\b|\bunsubscribe\b|\bopt[- ]out\b",
     r"\b(terms (and|&) conditions|t&cs?) apply\b",
     r"\bwhile (stocks?|supplies) last\b",
@@ -177,7 +182,7 @@ ML_TEXT = {
     "impersonation": r"银行(客服|安全部门)|警方|警察|金融管理局|税务局|iras|移民局|客服中心|法院|pihak bank|polis|bank negara|pejabat cukai|khidmat pelanggan|mahkamah|imigresen|வங்கி (பாதுகாப்பு|அதிகாரி)|காவல்துறை|போலீஸ்|வரி அதிகாரி|வாடிக்கையாளர் சேவை",
     "secrecy": r"不要(告诉|告知)(任何人|别人)|请保密|切勿(透露|告诉)|jangan (beritahu|bagitahu) (sesiapa|orang lain)|rahsiakan|யாரிடமும் சொல்ல வேண்டாம்|ரகசியமாக",
     "delivery": r"包裹(被扣|滞留|无法派送)|快递(异常|派送失败)|关税|清关费|运费|补缴|bungkusan (anda )?(ditahan|tertangguh)|penghantaran gagal|yuran kastam|பார்சல் (நிறுத்த|தடுத்த)|சுங்க கட்டண|டெலிவரி தோல்வி",
-    "romance_job": r"兼职|在家(工作|赚钱)|日赚|日入|稳赚|保本|高回报|投资(机会|理财)|刷单|返利|带单|kerja dari rumah|kerja sambilan|pulangan terjamin|peluang pelaburan|tanpa pengalaman|வீட்டிலிருந்து வேலை|பகுதி நேர வேலை|உத்தரவாத வருமானம்|முதலீட",
+    "too_good_ml": r"兼职|在家(工作|赚钱)|日赚|日入|月入(过)?万|轻松赚钱|稳赚|保本|高回报|投资(机会|理财)|刷单|返利|带单|无抵押|免审|秒批|当天放款|零手续费|无需(抵押|担保)|不(收|用)(任何)?费用|每(天|周|月)\d+%|\d+%(日|周|月)?收益|kerja dari rumah|kerja sambilan|pulangan terjamin|untung pasti|pendapatan pasif|peluang pelaburan|tanpa pengalaman|tanpa deposit|tanpa yuran|kelulusan (dalam masa|segera|terjamin)|bank tak lulus|\d{1,3}% (seminggu|sehari|sebulan|setiap (hari|minggu|bulan))|வீட்டிலிருந்து வேலை|பகுதி நேர வேலை|உத்தரவாத வருமானம்|முதலீட|வைப்புத்தொகை இல்லை|கட்டணம் இல்லை|உடனடி ஒப்புதல்",
     "call_script": r"请(不要|勿)挂(断|电话)|(身份|个人信息)(已)?(被)?(盗用|泄露)|远程(协助|控制)|屏幕共享|anydesk|teamviewer|jangan putuskan panggilan|jangan letak telefon|kawalan jauh|anda disyaki|அழைப்பைத் துண்டிக்க வேண்டாம்|தொலைநிலை அணுகல்",
     "generic_greeting": r"(亲爱的|尊敬的)(用户|客户|会员)|pelanggan yang dihormati|pengguna yang dihormati|அன்புள்ள (வாடிக்கையாளர|பயனர)",
 }
@@ -338,19 +343,65 @@ def combine(weights: list[float]) -> float:
     return 1 - p
 
 
+def _is_lending(text: str) -> bool:
+    return any(re.search(pat, text, re.I) for topic, _w, pat in TOPIC_RULES + ML_TOPIC_RULES if topic == "lending")
+
+
+def _spaced(t: str) -> str:
+    """Undo run-together text ("NoDepositNoFee", "OnlyRate1.11%", "86739756Wilson") that is
+    used to dodge filters, so the normal rules can read it."""
+    t = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", t)
+    t = re.sub(r"(?<=[A-Za-z]{3})(?=\d)", " ", t)
+    return re.sub(r"(?<=\d{5})(?=[A-Za-z])", " ", t)
+
+
+PAY_AMOUNT_RE = re.compile(r"(?i)(earn|make|income|salary|paid?|get|receive)[^\n]{0,25}?(?:s?\$|sgd|rm|usd)?\s?(\d[\d,]*)\s?(k?)\s*(?:sgd|usd|rm)?\s*(?:/|per|an?|each|every)\s*(day|hour|hr|week|wk|month)")
+PAY_LIMITS = {"hour": 80, "hr": 80, "day": 300, "week": 1500, "wk": 1500, "month": 8000}   # above these, pay looks too good
+LICENSED_CLAIM_RE = re.compile(r"(?i)licen[sc]e(d)? ?money ?lender|licen[sc]ed lender|\blml\b|持牌放贷|pemberi pinjaman berlesen|உரிமம் பெற்ற கடன்")
+JOINED_WORDS_RE = re.compile(r"(?<![\w/@.#])(?:[A-Z][a-z]{2,}){3,}(?![\w])")
+
+
+def _too_high_pay(text: str):
+    for m in PAY_AMOUNT_RE.finditer(text):
+        amount = float(m.group(2).replace(",", "")) * (1000 if m.group(3) else 1)
+        if amount >= PAY_LIMITS[m.group(4).lower()]:
+            return m.group(0)
+    return None
+
+
 def _sale_match(full: str):
     return re.search(SALE_INTENT, full, re.I) or re.search(SALE_INTENT_ML, full, re.I)
 
 
 def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = "message") -> dict:
     full = f"{subject}\n{text}".strip()
+    raw_full = full
+    spaced = _spaced(full)
+    if spaced != full:
+        full = f"{full}\n{spaced}"      # let every text rule also read the un-glued version
+    text_for_phones = _spaced(text)
     flags: list[Flag] = []
 
     # text patterns
     for cat, w, reason, pat in TEXT_RULES:
         m = re.search(pat, full, re.I) or (re.search(ML_TEXT[cat], full, re.I) if cat in ML_TEXT else None)
+        if m and reason.startswith("Promises guaranteed loan") and not _is_lending(full):
+            m = None                 # "no fee" / "no deposit" is normal wording outside loan ads
         if m:
+            if cat == "too_good":    # several different promises make it more suspicious
+                hits = {x.group(0).lower() for x in re.finditer(pat, full, re.I)}
+                w = min(w + 0.15 * (len(hits) - 1), w + 0.3)
             flags.append(Flag(cat, w, reason, m.group(0)))
+
+    # too good to be true: Chinese / Malay / Tamil fallback, and unrealistic pay amounts
+    if not any(f.category == "too_good" for f in flags):
+        hits = {x.group(0).lower() for x in re.finditer(ML_TEXT["too_good_ml"], full, re.I)}
+        if hits:
+            flags.append(Flag("too_good", min(0.3 + 0.15 * (len(hits) - 1), 0.6),
+                              "Too-good-to-be-true job or investment offer", sorted(hits)[0]))
+    pay = _too_high_pay(full)
+    if pay:
+        flags.append(Flag("too_good", 0.4, "Offers unusually high pay for little work", pay))
 
     # shouting / punctuation
     letters = [c for c in full if c.isalpha()]
@@ -361,7 +412,7 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
 
     # URLs
     urls = []
-    no_emails = EMAIL_RE.sub(lambda m: " " * len(m.group(0)), full)
+    no_emails = EMAIL_RE.sub(lambda m: " " * len(m.group(0)), raw_full)
     for m in URL_RE.finditer(no_emails):
         urls.append(m.group(1).rstrip(".,;"))
     urls = list(dict.fromkeys(urls))
@@ -369,7 +420,7 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
         flags.extend(analyze_url(u))
 
     # phone numbers in body ("call us at ...")
-    body_phones = [m.group(1) for m in PHONE_RE.finditer(text) if len(re.sub(r"\D", "", m.group(1))) >= 8]
+    body_phones = [m.group(1) for m in PHONE_RE.finditer(text_for_phones) if len(re.sub(r"\D", "", m.group(1))) >= 8]
     if body_phones and (re.search(r"\b(call|text|whatsapp|contact|dial)\b", full, re.I) or re.search(CALLBACK_WORDS_ML, full, re.I)) and any(
             f.category in {"threat", "urgency", "credentials", "impersonation"} for f in flags):
         flags.append(Flag("callback", 0.25, "Urges you to call/text a number in an alarming message", body_phones[0]))
@@ -382,6 +433,11 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
             flags.extend(analyze_email_sender(sender, brands))
         else:
             flags.extend(analyze_phone(sender))
+
+    # joined-up words ("NoDepositNoFee") used to dodge filters
+    m = JOINED_WORDS_RE.search(URL_RE.sub(" ", EMAIL_RE.sub(" ", raw_full)))
+    if m:
+        flags.append(Flag("obfuscation", 0.15, "Words run together without spaces to dodge spam filters", m.group(0)))
 
     # ad that pushes you into a private chat app
     m = CHAT_PUSH_RE.search(full)
@@ -419,6 +475,13 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
         if w > 0:
             flags.append(Flag("risky_topic", w, f"Mentions: {title.lower()}", ev))
 
+    # "licensed moneylender" claims: licensed lenders in Singapore may not advertise by SMS or chat apps
+    claim = LICENSED_CLAIM_RE.search(full)
+    if claim and "lending" in topic_hits:
+        flags.append(Flag("impersonation", 0.25,
+                          "Claims to be a licensed moneylender, but licensed moneylenders may not advertise by SMS or chat apps",
+                          claim.group(0)))
+
     # promotional / sales wording on top of a risky topic scores higher than a plain mention
     chat_cue = CHAT_PUSH_RE.search(full)
     promo_like = _sale_match(full) or (promo_hits and promo_hits[0]) or chat_cue
@@ -441,7 +504,7 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
     cats_now = {f.category for f in flags}
     if "illegal_sale" in cats_now and not (scam_signals & cats_now):
         label = "harmful"      # illegal / banned goods, not a classic scam
-    elif label != "likely_scam" and (len(promo_hits) >= 2 or (promo_hits and shouting)):
+    elif label != "likely_scam" and "too_good" not in cats_now and (len(promo_hits) >= 2 or (promo_hits and shouting)):
         label = "spam"         # promotional but not clearly a scam
     flags.sort(key=lambda f: f.weight, reverse=True)
     return {
@@ -467,6 +530,7 @@ ADVICE = {
     "callback": "Don't call back numbers given in the message. Use the official number on the company's website or your card.",
     "lending_sg": "Singapore: licensed moneylenders can't solicit loans by SMS, calls or messaging apps. Check the Ministry of Law's list of licensed moneylenders, never pay fees upfront, and report unlicensed moneylending to the Singapore Police Force.",
     "gambling_sg": "Singapore: only licensed operators may offer gambling. Joining unlicensed online gambling sites is an offence.",
+    "too_good": "If an offer sounds too good to be true, it probably is. Real jobs don't pay hundreds a day for a few hours, and no investment can guarantee returns. Never pay a fee to get a job, loan or investment.",
     "risky_topic": "Treat offers involving gambling, loans, adult content or illegal activity with extra caution. Never pay fees up front or send personal photos.",
     "harmful_1": "Don't reply, buy or share this. Selling or buying banned or counterfeit items such as vapes, drugs or fake branded goods is illegal in many places, including Singapore, and offers like this can be traps or lead to prosecution.",
     "harmful_2": "Report it to your local authority (in Singapore, the Health Sciences Authority for vapes, or the police).",
@@ -490,6 +554,8 @@ def _advice_ids(label: str, flags: list[Flag], topics: list[str] | None = None) 
         ids.append("payment")
     if cats & {"caller_id", "callback", "sender"}:
         ids.append("callback")
+    if "too_good" in cats:
+        ids.append("too_good")
     if "lending" in topics:
         ids.append("lending_sg")
     if "gambling" in topics:
