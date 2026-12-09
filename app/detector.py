@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass, asdict
 from urllib.parse import urlparse
 
-DETECTOR_VERSION = "rules-1.3"
+DETECTOR_VERSION = "rules-1.4"
 
 URL_RE = re.compile(r"""(?i)\b((?:https?://|www\.)[^\s<>"')]+|(?:[a-z0-9-]+\.)+(?:com|net|org|info|xyz|top|click|link|ly|co|io|ru|tk|ml|ga|cf|gq|support|zip|mov)(?:/[^\s<>"')]*)?)""")
 PHONE_RE = re.compile(r"(?<![\w@])(\+?\d[\d\-\s().]{7,}\d)(?![\w])")
@@ -89,13 +89,15 @@ TOPIC_RULES = [
     ("lending", 0.35,
      r"\b(payday loans?|instant loans?|quick loans?|easy loans?|bad credit loans?|loan sharks?|no credit check|guaranteed (loan )?approval|pre-?approved (loan|credit)|cash advance|money ?lenders?|advance fee|processing fee (for|to) (your )?loan|loan (without|no) (collateral|documents?)|need (quick |fast |extra |urgent )?cash|loans? up to \$?\d[\d,]*|(business|personal|fast|instant|quick|easy|cash|urgent) loans?)\b"),
     ("illegal", 0.5,
-     r"\b(cocaine|heroin|meth(amphetamine)?|fentanyl|mdma|ecstasy pills?|buy (drugs|cocaine|heroin)|counterfeit|fake (ids?|passports?|documents?|licen[sc]es?|currency|money|diplomas?)|stolen (cards?|credit cards?|data|accounts?|identities)|carding|cvv dumps?|dark ?web|hitman|money mules?|launder(ing)?|hacking services?|hack (your|an?) (ex|account|facebook|instagram|whatsapp)|ddos for hire|unlicensed (firearms?|guns?)|buy (a )?(gun|firearm|weapon)s?|ghost guns?)\b"),
+     r"\b(cocaine|heroin|meth(amphetamine)?|fentanyl|mdma|ecstasy pills?|cannabis|marijuana|weed|thc|delta-?8|buy (drugs|cocaine|heroin)|counterfeit|fake (ids?|passports?|documents?|licen[sc]es?|currency|money|diplomas?)|stolen (cards?|credit cards?|data|accounts?|identities)|carding|cvv dumps?|dark ?web|hitman|money mules?|launder(ing)?|hacking services?|hack (your|an?) (ex|account|facebook|instagram|whatsapp)|ddos for hire|unlicensed (firearms?|guns?)|buy (a )?(gun|firearm|weapon)s?|ghost guns?)\b"),
     ("adult", 0.35,
      r"\b(xxx|porn(ography)?|nudes?|naked|onlyfans|sex ?cams?|escorts?|hook ?ups?|adult (content|dating|sites?)|sexting|explicit (photos?|videos?)|hot singles|horny)\b"),
     ("adult", 0.6,   # sextortion
      r"\b(i|we) (have|recorded|hacked|saw) .{0,50}\b(your|you) .{0,40}\b(nudes?|naked|intimate|webcam|private (video|photos?)|explicit)\b"),
+    ("vapes", 0.5,
+     r"\b(vap(e|es|ing|er|ers|orisers?)|e-?cigs?|e-?cigarettes?|juul|disposable vapes?|vape (pods?|juice|liquid)|e-?liquids?|kpods?|etomidate|pod ?systems?)\b"),
     ("substances", 0.2,
-     r"\b(vap(e|es|ing)|e-?cigs?|juul|nicotine|disposable vapes?|tobacco|cigars?|cigarettes?|hookah|shisha|alcohol|vodka|whisk(e)?y|liquor|cannabis|marijuana|weed|thc|edibles|kratom|delta-?8)\b"),
+     r"\b(nicotine|tobacco|cigars?|cigarettes?|hookah|shisha|alcohol|vodka|whisk(e)?y|liquor|kratom)\b"),
     ("self_harm", 0.0,   # support, never scored as a scam
      r"\b(kill myself|suicid(e|al)|self[- ]?harm|end my life|want to die|cutting myself|hurt myself|don'?t want to live)\b"),
 ]
@@ -107,10 +109,12 @@ TOPIC_INFO = {
                 "Predatory or fake loan offers often ask for upfront fees, skip credit checks, or lead to harassment over debt. A real lender never asks you to pay a fee before releasing the loan."),
     "illegal": ("Possible illegal activity",
                 "This mentions activity that may be illegal, such as drugs, stolen data, fake documents or money laundering. Taking part can bring legal trouble, and offers like this are frequently scams or traps."),
+    "vapes": ("Vapes / e-cigarettes",
+              "Vapes and e-cigarettes are banned in many places. In Singapore, buying, using, possessing, importing or selling them is illegal, with heavy penalties, and some vapes contain drugs such as etomidate. Do not buy from or reply to sellers."),
     "adult": ("Adult content",
               "Adult content is commonly used as bait for scams and blackmail (sextortion). Don't send photos or money. If someone threatens to share your images, stop replying, keep the evidence and report it."),
     "substances": ("Age-restricted products",
-                   "Mentions vaping, tobacco, alcohol or cannabis. These are age-restricted, and unsolicited sales offers for them are often scams."),
+                   "Mentions tobacco, alcohol or nicotine. These are age-restricted, and unsolicited sales offers for them are often scams."),
     "self_harm": ("Self-harm / distress",
                   "This message mentions self-harm or suicide. If you or someone you know is struggling, you are not alone. In the US call or text 988, in the UK call Samaritans on 116 123, or contact your local emergency number or crisis line."),
 }
@@ -130,6 +134,8 @@ PROMO_RULES = [
     r"\b(terms (and|&) conditions|t&cs?) apply\b",
     r"\bwhile (stocks?|supplies) last\b",
 ]
+SALE_INTENT = (r"\b(looking for|contact (us|me)|whatsapp|telegram|wechat|dm (us|me)|pm me|deliver(y|s|ed)?|"
+               r"shipping|bulk|wholesale|for sale|buy|selling|in stock|available|cash on delivery|cod|discreet|order)\b")
 # a letter-digit-letter mix inside a word, such as L0CAL or fr33
 OBFUSCATED_RE = re.compile(r"\b[A-Za-z]+[01345][A-Za-z]{2,}\b")
 
@@ -331,11 +337,20 @@ def analyze(text: str = "", sender: str = "", subject: str = "", channel: str = 
         if w > 0:
             flags.append(Flag("risky_topic", w, f"Mentions: {title.lower()}", ev))
 
+    # offering / soliciting banned or illegal goods is treated as more serious than a mention
+    if topic_hits.keys() & {"illegal", "vapes"} and re.search(SALE_INTENT, full, re.I):
+        flags.append(Flag("illegal_sale", 0.35, "Offers or seeks to sell illegal or banned goods",
+                          re.search(SALE_INTENT, full, re.I).group(0)))
+
     score = round(combine([f.weight for f in flags]) * 100)
     label = "likely_scam" if score >= 65 else "suspicious" if score >= 35 else "low_risk"
-    # promotional but not clearly a scam: call it spam
-    if label != "likely_scam" and (len(promo_hits) >= 2 or (promo_hits and shouting)):
-        label = "spam"
+    scam_signals = {"credentials", "threat", "payment", "link", "sender", "callback", "prize",
+                    "delivery", "caller_id", "impersonation", "action"}
+    cats_now = {f.category for f in flags}
+    if "illegal_sale" in cats_now and not (scam_signals & cats_now):
+        label = "harmful"      # illegal / banned goods, not a classic scam
+    elif label != "likely_scam" and (len(promo_hits) >= 2 or (promo_hits and shouting)):
+        label = "spam"         # promotional but not clearly a scam
     flags.sort(key=lambda f: f.weight, reverse=True)
     return {
         "score": score,
@@ -365,6 +380,10 @@ def _advice(label: str, flags: list[Flag]) -> list[str]:
         tips.append("Don't call back numbers given in the message. Use the official number on the company's website or your card.")
     if "risky_topic" in cats:
         tips.append("Treat offers involving gambling, loans, adult content or illegal activity with extra caution. Never pay fees up front or send personal photos.")
+    if label == "harmful":
+        tips.append("Don't reply, buy or share this. Selling or buying banned items such as vapes or drugs is illegal in many places, including Singapore, and offers like this can be traps or lead to prosecution.")
+        tips.append("Report it to your local authority (in Singapore, the Health Sciences Authority for vapes, or the police).")
+        return tips
     if label == "spam":
         tips.append("This looks like promotional spam. If you didn't ask for it, don't click or reply, and check any company is genuinely licensed before sharing details. Block the sender and delete it.")
         return tips

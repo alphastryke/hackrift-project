@@ -93,6 +93,8 @@ def classify_scam_type(label: str, flags: list[dict], text: str) -> str | None:
         return None
     if label == "spam":
         return "promotional_spam"
+    if label == "harmful":
+        return "illegal_goods"
     cats = {f["category"] for f in flags}
     if "prize" in cats:
         return "prize_lottery"
