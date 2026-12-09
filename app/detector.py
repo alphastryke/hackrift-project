@@ -263,6 +263,31 @@ def _normalize_leet(s: str) -> str:
     return s.translate(str.maketrans({"0": "o", "1": "l", "3": "e", "5": "s", "@": "a", "$": "s"}))
 
 
+BRAND_DOMAINS = set().union(*BRANDS.values())
+SHORT_BRAND = 4     # brands this short ("ups", "irs", "dhl", "usps") only count as a whole word
+LONG_BRAND = 6      # brands this long ("paypal", "amazon") also count inside a word ("securepaypal")
+
+
+def _brand_in(name: str, brand: str) -> bool:
+    """True if a host or display name uses the brand as a word of its own, not inside an unrelated word.
+
+    The name is split on anything that isn't a letter or digit ("ups-redelivery.top" -> "ups",
+    "redelivery", "top"), and leetspeak is read as letters ("paypa1" -> "paypal"). Short brands must be
+    a whole token, so "groups" doesn't match "ups". Five-letter brands may also start a token
+    ("applesupport"), but not end one ("pineapple"). Brands of six or more letters may appear anywhere,
+    including across separators ("pay-pal").
+    """
+    variants = (name.lower(), _normalize_leet(name.lower()))
+    if len(brand) >= LONG_BRAND and any(brand in re.sub(r"[^a-z0-9]+", "", v) for v in variants):
+        return True
+    for token in {t for v in variants for t in re.split(r"[^a-z0-9]+", v) if t}:
+        if token == brand:
+            return True
+        if len(brand) > SHORT_BRAND and token.startswith(brand):
+            return True
+    return False
+
+
 def analyze_url(raw: str) -> list[Flag]:
     flags: list[Flag] = []
     url = raw if re.match(r"(?i)https?://", raw) else "http://" + raw
@@ -297,12 +322,11 @@ def analyze_url(raw: str) -> list[Flag]:
     if url.lower().startswith("http://") and raw.lower().startswith("http://"):
         flags.append(Flag("link", 0.1, "Link is not encrypted (http)", raw))
 
-    # brand impersonation
-    label_text = _normalize_leet(host)
-    for brand, legit in BRANDS.items():
-        if reg in legit:
-            continue
-        if brand in label_text.replace("-", "").replace(".", ""):
+    # brand impersonation (skipped for any listed brand's own domain, e.g. groups.google.com)
+    if reg in BRAND_DOMAINS:
+        return flags
+    for brand in BRANDS:
+        if _brand_in(host, brand):
             flags.append(Flag("link", 0.6, f"Domain imitates '{brand}' but isn't an official {brand} domain", raw))
             break
         main = _normalize_leet(reg.split(".")[0])
@@ -372,7 +396,7 @@ def analyze_email_sender(sender: str, body_brands: set[str]) -> list[Flag]:
     domain = m.group(1).lower()
     reg = _registrable(domain)
     display = sender.split("<")[0].lower() if "<" in sender else ""
-    claimed = {b for b in BRANDS if b in display}
+    claimed = {b for b in BRANDS if _brand_in(display, b)}
     # a brand named only in the body counts when the sender is a free mailbox
     # or a lookalike domain; a neutral company domain is not flagged for it
     if reg in FREE_MAIL or any(f.weight >= 0.5 for f in analyze_url(domain)):

@@ -226,6 +226,9 @@ LEGIT = [
     ("ticket_resolved", "Thanks for contacting customer support. Your ticket #4412 has been resolved.", "", "message"),
     ("community_event", "Local police are hosting a community safety event on Saturday. Free coffee!", "", "message"),
     ("paypal_receipt", "You sent $12.00 to Alex. View the details in the PayPal app.", "PayPal <service@paypal.com>", "email"),
+    ("google_groups_link", "Join our discussion at groups.google.com/g/python-users", "", "message"),
+    ("pineapple_shop", "Order fresh fruit at pineapple.com", "", "message"),
+    ("display_name_groups", "Meeting notes attached", "Support Groups <help@gmail.com>", "email"),
 ]
 
 
@@ -253,7 +256,6 @@ KNOWN_FALSE_POSITIVES = [
     ("bitcoin_chat", "Did you read that article about bitcoin prices? Crazy week."),
     ("government_news", "The government announced new holidays. Congratulations to all graduates!"),
     ("ceo_meeting", "Hi team, urgent: the CEO moved the all-hands to 3pm. Please update your calendars."),
-    ("google_groups_link", "Join our discussion at groups.google.com/g/python-users"),
 ]
 
 
